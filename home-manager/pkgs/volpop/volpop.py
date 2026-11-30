@@ -23,11 +23,14 @@ with the pin and re-applied like its volume.
 
 The default input works the same way, with a "headset" and a "desk mic".
 
-Pins live in ~/.config/volpop/pins.json, device roles in outputs.json.
+Pins live in ~/.config/volpop/pins.json, device roles in outputs.json,
+the theme (default, or "matrix") in settings.json.
 """
 
 import json
+import math
 import os
+import random
 import subprocess
 import sys
 import threading
@@ -38,7 +41,17 @@ import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+gi.require_version("PangoCairo", "1.0")
+import cairo  # noqa: E402
+from gi.repository import (  # noqa: E402
+    Gdk,
+    Gio,
+    GLib,
+    Gtk,
+    GtkLayerShell,
+    Pango,
+    PangoCairo,
+)
 
 import pulsectl  # noqa: E402
 
@@ -49,6 +62,7 @@ PINS_FILE = os.path.join(
     "pins.json",
 )
 ROLES_FILE = os.path.join(os.path.dirname(PINS_FILE), "outputs.json")
+SETTINGS_FILE = os.path.join(os.path.dirname(PINS_FILE), "settings.json")
 # Set by the nix wrapper when built from a local sway-home checkout
 # (`admin dev-test`) rather than a pinned revision.
 DEV = bool(os.environ.get("VOLPOP_DEV"))
@@ -60,7 +74,8 @@ ROLES = {
     "speakers": ("audio-speakers-symbolic", "Speakers"),
 }
 
-CSS = b"""
+# The default look: the desktop's GTK theme, plus a little layout.
+CSS_DEFAULT = b"""
 #volpop-panel {
     background-color: @theme_bg_color;
     border: 1px solid alpha(@theme_fg_color, 0.25);
@@ -88,6 +103,271 @@ CSS = b"""
 #volpop-panel button.disclosure:hover { opacity: 1; }
 #volpop-panel button.flat { min-width: 24px; min-height: 24px; padding: 2px; }
 """
+
+# The "matrix" look: a phosphor-green terminal. This process is only ever
+# the dropdown, so the rules are global -- they also reach the popovers,
+# combo menus and tooltips, which are not descendants of the panel.
+FONT = "JetBrainsMono Nerd Font, DejaVu Sans Mono, monospace"
+BG = (0.0, 0.035, 0.012)  # panel background, drawn by Rain
+CSS_MATRIX = b"""
+@define-color mx #00ff66;
+@define-color mx_fg #a6ffbd;
+@define-color mx_bg #010904;
+@define-color mx_red #ff3355;
+@define-color mx_amber #ffb000;
+
+* {
+    font-family: "JetBrainsMono Nerd Font", "DejaVu Sans Mono", monospace;
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+label, image { color: @mx_fg; }
+
+/* The background (and the rain on it) is painted by Rain.draw. */
+#volpop-panel {
+    background: none;
+    border: 1px solid alpha(@mx, 0.7);
+    border-radius: 3px;
+    box-shadow: inset 0 0 28px alpha(@mx, 0.10);
+}
+#volpop-panel.dev { border-color: @mx_amber; }
+.dev-banner {
+    background-color: alpha(@mx_amber, 0.9);
+    color: @mx_bg;
+    font-weight: bold;
+    font-size: 0.8em;
+    border-radius: 1px;
+    padding: 1px 6px;
+}
+.section {
+    color: @mx;
+    font-weight: bold;
+    font-size: 0.85em;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px alpha(@mx, 0.75);
+    box-shadow: inset 0 -1px alpha(@mx, 0.28);
+    padding-bottom: 2px;
+    margin-top: 8px;
+    margin-bottom: 2px;
+}
+.idle { opacity: 0.5; }
+.value { color: @mx; text-shadow: 0 0 5px alpha(@mx, 0.6); }
+
+button {
+    background-image: none;
+    background-color: alpha(@mx, 0.07);
+    color: @mx_fg;
+    border: 1px solid alpha(@mx, 0.38);
+    border-radius: 2px;
+    box-shadow: none;
+    outline-color: alpha(@mx, 0.5);
+    transition: all 120ms ease-out;
+}
+button:hover {
+    background-color: alpha(@mx, 0.20);
+    border-color: @mx;
+    box-shadow: 0 0 8px alpha(@mx, 0.45);
+}
+button:active { background-color: alpha(@mx, 0.35); }
+button:checked {
+    background-color: alpha(@mx, 0.30);
+    border-color: @mx;
+    box-shadow: inset 0 0 10px alpha(@mx, 0.45);
+}
+button:checked label, button:checked image {
+    color: #eafff0;
+    text-shadow: 0 0 6px @mx;
+    -gtk-icon-shadow: 0 0 6px @mx;
+}
+button:disabled { opacity: 0.4; }
+button.flat { background-color: transparent; border-color: transparent; }
+button.flat:hover { background-color: alpha(@mx, 0.18); border-color: alpha(@mx, 0.6); }
+button.flat { min-width: 24px; min-height: 24px; padding: 2px; }
+button.suggested-action { background-color: alpha(@mx, 0.28); border-color: @mx; }
+button.master-mute { padding: 0 6px; font-size: 0.85em; }
+button.master-mute.on { border-color: @mx_red; background-color: alpha(@mx_red, 0.15); }
+button.master-mute.on label, button.master-mute.on image {
+    color: @mx_red;
+    font-weight: bold;
+    text-shadow: 0 0 6px alpha(@mx_red, 0.8);
+}
+button.disclosure { padding: 2px 0; margin-top: 4px; opacity: 0.75; }
+button.disclosure:hover { opacity: 1; }
+
+scale { padding: 8px 4px; }
+scale trough {
+    min-height: 6px;
+    background-image: none;
+    background-color: alpha(@mx, 0.10);
+    border: 1px solid alpha(@mx, 0.32);
+    border-radius: 0;
+    outline: none;
+}
+scale highlight {
+    background-image: linear-gradient(to right, #06702d, @mx);
+    border: none;
+    border-radius: 0;
+    box-shadow: 0 0 7px alpha(@mx, 0.8);
+}
+scale slider {
+    min-width: 7px;
+    min-height: 18px;
+    margin: -7px 0;
+    background-image: none;
+    background-color: #dcffe6;
+    border: 1px solid @mx;
+    border-radius: 1px;
+    box-shadow: 0 0 9px @mx;
+}
+scale slider:hover { background-color: white; }
+scale.muted highlight {
+    background-image: linear-gradient(to right, #5a0d1c, @mx_red);
+    box-shadow: 0 0 6px alpha(@mx_red, 0.6);
+    opacity: 0.6;
+}
+scale.muted slider { border-color: @mx_red; box-shadow: 0 0 7px @mx_red; }
+
+popover, menu, tooltip, tooltip.background {
+    background-image: none;
+    background-color: @mx_bg;
+    border: 1px solid alpha(@mx, 0.7);
+    border-radius: 2px;
+}
+popover { box-shadow: 0 0 14px alpha(@mx, 0.35); }
+menu menuitem { color: @mx_fg; padding: 4px 8px; }
+menu menuitem:hover { background-color: alpha(@mx, 0.25); }
+entry {
+    background-image: none;
+    background-color: black;
+    color: @mx_fg;
+    caret-color: @mx;
+    border: 1px solid alpha(@mx, 0.5);
+    border-radius: 0;
+    box-shadow: none;
+}
+entry:focus { border-color: @mx; box-shadow: 0 0 8px alpha(@mx, 0.5); }
+entry selection, label selection { background-color: alpha(@mx, 0.4); color: white; }
+"""
+
+
+# key -> (label, css). Chosen in the settings popover, kept in settings.json.
+THEMES = {
+    "default": ("Default", CSS_DEFAULT),
+    "matrix": ("Matrix", CSS_MATRIX),
+}
+
+
+def load_theme():
+    try:
+        with open(SETTINGS_FILE) as f:
+            theme = json.load(f).get("theme")
+    except (OSError, ValueError, AttributeError):
+        theme = None
+    return theme if theme in THEMES else "default"
+
+
+# --- eye candy (matrix theme) --------------------------------------------------------
+
+
+def _rounded(cr, x, y, w, h, r):
+    cr.new_sub_path()
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.close_path()
+
+
+class Rain:
+    """Digital rain behind the panel's controls. Glyphs are rendered once
+    into alpha masks; a frame is then just a few hundred mask blits. Only
+    ticked while the dropdown is open."""
+
+    CW, CH = 13, 16  # cell size
+    GLYPHS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789:=*+<>¦"
+
+    def __init__(self, widget):
+        self.widget = widget
+        self.masks = None
+        self.cols = []
+        self.size = (0, 0)
+
+    def _make_masks(self):
+        scale = self.widget.get_scale_factor()
+        desc = Pango.FontDescription(FONT + " 10")
+        self.masks = []
+        for ch in self.GLYPHS:
+            surf = cairo.ImageSurface(cairo.FORMAT_A8, self.CW * scale, self.CH * scale)
+            surf.set_device_scale(scale, scale)
+            cr = cairo.Context(surf)
+            layout = PangoCairo.create_layout(cr)
+            layout.set_font_description(desc)
+            layout.set_text(ch, -1)
+            if layout.get_unknown_glyphs_count():
+                continue  # no installed font has it; no tofu in the rain
+            w, h = layout.get_pixel_size()
+            cr.move_to((self.CW - w) / 2, (self.CH - h) / 2)
+            cr.set_source_rgba(1, 1, 1, 1)
+            PangoCairo.show_layout(cr, layout)
+            self.masks.append(surf)
+
+    def _column(self, rows, fresh=False):
+        return {
+            # fresh: staggered above the top edge, so opening "rains in"
+            "head": -random.uniform(0, rows * (0.9 if fresh else 0.5)),
+            "speed": random.uniform(0.25, 0.8),
+            "len": random.randint(6, 22),
+            "glyphs": [random.randrange(len(self.masks)) for _ in range(rows)],
+        }
+
+    def restart(self):
+        self.size = (0, 0)
+
+    def _layout(self, w, h):
+        if self.masks is None:
+            self._make_masks()
+        self.size = (w, h)
+        rows = h // self.CH + 1
+        self.cols = [self._column(rows, fresh=True) for _ in range(w // self.CW + 1)]
+
+    def tick(self):
+        if not self.masks:
+            return
+        rows = self.size[1] // self.CH + 1
+        for i, c in enumerate(self.cols):
+            c["head"] += c["speed"]
+            if c["head"] - c["len"] > rows:
+                self.cols[i] = self._column(rows)
+            elif random.random() < 0.15:  # a glyph flickers into another
+                c["glyphs"][random.randrange(rows)] = random.randrange(len(self.masks))
+
+    def draw(self, widget, cr):
+        w, h = widget.get_allocated_width(), widget.get_allocated_height()
+        if (w, h) != self.size:
+            self._layout(w, h)
+        cr.save()
+        _rounded(cr, 0, 0, w, h, 3)
+        cr.clip()
+        cr.set_source_rgba(*BG, 0.94)
+        cr.paint()
+        for i, c in enumerate(self.cols):
+            x, head, length = i * self.CW, int(c["head"]), c["len"]
+            for j in range(length):
+                row = head - j
+                if not 0 <= row < len(c["glyphs"]):
+                    continue
+                if j == 0:
+                    cr.set_source_rgba(0.75, 1.0, 0.82, 0.50)
+                else:
+                    cr.set_source_rgba(0.0, 1.0, 0.4, 0.30 * (1 - j / length) ** 1.4)
+                cr.mask_surface(self.masks[c["glyphs"][row]], x, row * self.CH)
+        # CRT scanlines over the rain (the controls are drawn on top, clean)
+        cr.set_source_rgba(0, 0, 0, 0.22)
+        for y in range(0, h, 3):
+            cr.rectangle(0, y, w, 1)
+        cr.fill()
+        cr.restore()
+        return False  # go on to the border and the children
 
 
 # --- pins -------------------------------------------------------------
@@ -222,10 +502,14 @@ class SliderRow(Gtk.Box):
         self._handler = self.scale.connect("value-changed", self._changed)
         self.scale.connect("button-press-event", self._press)
         self.scale.connect("button-release-event", self._release)
+        self.scale.connect("scroll-event", self._scroll)
+        self._scroll_acc = 0.0  # touchpads scroll in fractions of a notch
+        self._scrolled = 0.0  # when the wheel last moved the slider
         line.pack_start(self.scale, True, True, 0)
 
         self.value = Gtk.Label(xalign=1)
         self.value.set_width_chars(4)
+        self.value.get_style_context().add_class("value")
         line.pack_start(self.value, False, False, 0)
 
         self.buttons = Gtk.Box(spacing=0)
@@ -250,6 +534,22 @@ class SliderRow(Gtk.Box):
         self._dragging = False
         return False
 
+    def _scroll(self, scale, ev):
+        """One wheel notch = 1%, whatever GTK's own idea of a wheel step."""
+        if ev.direction == Gdk.ScrollDirection.SMOOTH:
+            _ok, dx, dy = ev.get_scroll_deltas()
+            self._scroll_acc += dx - dy
+            steps = int(self._scroll_acc)  # truncates toward zero
+            self._scroll_acc -= steps
+        elif ev.direction in (Gdk.ScrollDirection.UP, Gdk.ScrollDirection.RIGHT):
+            steps = 1
+        else:
+            steps = -1
+        if steps:
+            self._scrolled = time.monotonic()
+            scale.set_value(round(scale.get_value()) + steps)
+        return True
+
     def _changed(self, scale):
         v = scale.get_value()
         self.value.set_text(f"{v:.0f}%")
@@ -265,8 +565,11 @@ class SliderRow(Gtk.Box):
             self._icons[1 if muted else 0], Gtk.IconSize.MENU
         )
         self.mute_btn.set_tooltip_text("Unmute" if muted else "Mute")
+        ctx = self.scale.get_style_context()
+        (ctx.add_class if muted else ctx.remove_class)("muted")
         # Don't fight the user's hand with echoes of their own changes.
-        if not self._dragging:
+        # (A late echo mid-scroll would knock the slider back a notch or two.)
+        if not self._dragging and time.monotonic() - self._scrolled > 0.3:
             self.scale.handler_block(self._handler)
             # 0-100 normally; widen only for something already boosted.
             self.scale.set_range(0, 150 if volume > 1.0 + EPSILON else 100)
@@ -421,6 +724,11 @@ class VolPop(Gtk.Application):
         self.mics = []
         self.show_others = False  # unpinned streams unfolded? reset on hide
         self._refresh_pending = False
+        self.theme = load_theme()
+        self.sections = []  # (label, text): the panel's headings
+        self.pop_sections = []  # same, for the settings popover while open
+        self._anim_id = 0
+        self._frame = 0
 
     # -- lifecycle
 
@@ -443,7 +751,45 @@ class VolPop(Gtk.Application):
 
     def show(self):
         self.window.show()
+        self._start_effects()
         self.refresh()
+
+    def _start_effects(self):
+        """The matrix theme's rain and decode-in headings; a no-op otherwise."""
+        if self.theme != "matrix":
+            return
+        self.rain.restart()
+        self._frame = 0
+        # Open on noise, not on a flash of the final text. After show(): the
+        # headings measure too tall on the very first map until re-set.
+        self._decode()
+        if not self._anim_id:
+            self._anim_id = GLib.timeout_add(50, self._animate)
+
+    DECODE_FRAMES = 9  # section headings resolve out of noise in ~0.45s
+
+    def _animate(self):
+        if not self.window.get_visible() or self.theme != "matrix":
+            self._anim_id = 0
+            return False
+        self._frame += 1
+        if self._frame <= self.DECODE_FRAMES:
+            self._decode()
+        self.rain.tick()
+        self.panel.queue_draw()
+        return True
+
+    def _decode(self):
+        for label, text in self.sections:
+            text = self._heading(text)
+            n = len(text) * self._frame // self.DECODE_FRAMES
+            label.set_text(
+                text[:n]
+                + "".join(
+                    c if c == " " else random.choice("01<>#$%&=+*/\\")
+                    for c in text[n:]
+                )
+            )
 
     def hide(self):
         self.window.hide()
@@ -661,10 +1007,9 @@ class VolPop(Gtk.Application):
     # -- UI
 
     def _build(self):
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
+        self.css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
 
         # A transparent surface over the whole output (below the bar's
@@ -697,10 +1042,15 @@ class VolPop(Gtk.Application):
         catcher.set_name("volpop-panel")
         catcher.set_halign(Gtk.Align.END)
         catcher.set_valign(Gtk.Align.START)
-        catcher.set_margin_top(4)
-        catcher.set_margin_end(8)
         catcher.set_size_request(380, -1)
         catcher.connect("button-press-event", lambda *_a: True)
+        self.panel = catcher
+        self.rain = Rain(catcher)
+        catcher.connect(
+            "draw", lambda w, cr: self.theme == "matrix" and self.rain.draw(w, cr)
+        )
+        # the halo is painted on the window, around the panel's allocation
+        catcher.connect("size-allocate", lambda *_a: win.queue_draw())
         backdrop.add(catcher)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -756,19 +1106,49 @@ class VolPop(Gtk.Application):
         box.pack_start(foot, False, False, 0)
 
         backdrop.show_all()
+        self._apply_theme()
 
-    @staticmethod
-    def _section(text):
-        label = Gtk.Label(label=text.upper(), xalign=0)
+    def set_theme(self, theme):
+        if theme not in THEMES or theme == self.theme:
+            return
+        self.theme = theme
+        _save(SETTINGS_FILE, {"theme": theme})
+        self._apply_theme()
+        self._start_effects()
+
+    def _apply_theme(self):
+        matrix = self.theme == "matrix"
+        self.css.load_from_data(THEMES[self.theme][1])
+        self.panel.set_margin_top(12 if matrix else 4)  # room for the halo
+        self.panel.set_margin_end(14 if matrix else 8)
+        for label, text in self.sections + self.pop_sections:
+            label.set_text(self._heading(text))
+        self.window.queue_draw()
+
+    def _heading(self, text):
+        return ("// " if self.theme == "matrix" else "") + text.upper()
+
+    def _section(self, text, popover=False):
+        label = Gtk.Label(label=self._heading(text), xalign=0)
         label.get_style_context().add_class("section")
+        (self.pop_sections if popover else self.sections).append((label, text))
         return label
 
-    @staticmethod
-    def _clear(_w, cr):
+    def _clear(self, _w, cr):
         cr.set_source_rgba(0, 0, 0, 0)
-        cr.set_operator(0)  # cairo.OPERATOR_CLEAR
+        cr.set_operator(cairo.OPERATOR_CLEAR)
         cr.paint()
-        cr.set_operator(2)  # cairo.OPERATOR_OVER
+        cr.set_operator(cairo.OPERATOR_OVER)
+        if self.theme != "matrix":
+            return False
+        # A phosphor halo around the panel.
+        a = self.panel.get_allocation()
+        rgb = (1.0, 0.69, 0.0) if DEV else (0.0, 1.0, 0.4)
+        for i in range(1, 15):
+            cr.set_source_rgba(*rgb, 0.16 * (1 - i / 15) ** 2)
+            _rounded(cr, a.x - i, a.y - i, a.width + 2 * i, a.height + 2 * i, 3 + i)
+            cr.set_line_width(1.5)
+            cr.stroke()
         return False
 
     def _key(self, _w, ev):
@@ -803,6 +1183,7 @@ class VolPop(Gtk.Application):
         hint.get_style_context().add_class("idle")
         grid.attach(hint, 0, 0, 2, 1)
         combos = []  # (roles dict, role, combo)
+        self.pop_sections = []
         syncing = [False]
 
         def sync():
@@ -821,7 +1202,7 @@ class VolPop(Gtk.Application):
             ("Outputs", ROLES, self.roles, self.sinks),
             ("Inputs", INPUT_ROLES, self.in_roles, self.mics),
         ):
-            grid.attach(self._section(title), 0, n, 2, 1)
+            grid.attach(self._section(title, popover=True), 0, n, 2, 1)
             n += 1
             present = {d.name for d in devices}
             for role, (icon, label) in defs.items():
@@ -844,6 +1225,16 @@ class VolPop(Gtk.Application):
                 combos.append((roles, role, combo))
                 n += 1
         sync()
+
+        grid.attach(self._section("Appearance", popover=True), 0, n, 2, 1)
+        grid.attach(Gtk.Label(label="Theme", xalign=0), 0, n + 1, 1, 1)
+        theme = Gtk.ComboBoxText()
+        for key, (label, _css) in THEMES.items():
+            theme.append(key, label)
+        theme.set_active_id(self.theme)
+        theme.connect("changed", lambda c: self.set_theme(c.get_active_id()))
+        grid.attach(theme, 1, n + 1, 1, 1)
+
         pop.add(grid)
         grid.show_all()
         pop.popup()
