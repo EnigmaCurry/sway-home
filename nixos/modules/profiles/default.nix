@@ -22,5 +22,6 @@
     ./bluetooth.nix
     ./obs.nix
     ./gaming.nix
+    ./emulation.nix
   ];
 }

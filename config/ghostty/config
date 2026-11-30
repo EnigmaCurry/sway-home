@@ -1,0 +1,25 @@
+# Ghostty is optional: sway uses it when it is on PATH and falls back to
+# foot otherwise (config/sway/scripts/terminal).
+#
+# Read at process start: a new window in an already-running instance does
+# NOT pick this up. Reload with ctrl+shift+, or restart.
+
+# ghostty sets TERM=xterm-ghostty, which most remote hosts do not know, so
+# anything using terminfo (clear, less, vim, tmux) fails over ssh with
+# "'xterm-ghostty': unknown terminal type". ssh-env wraps ssh in a shell
+# function that connects as TERM=xterm-256color instead, and forwards
+# COLORTERM=truecolor and TERM_PROGRAM.
+#
+# The alternative, ssh-terminfo, copies the terminfo entry to each remote
+# (`infocmp -x xterm-ghostty | tic -x -`, once per host); it needs `tic`
+# on the other end, so it is left off.
+#
+# Either way the wrapper is a shell function, so it only covers ssh run
+# from an interactive shell -- not ssh from a script, nor a second hop
+# typed on the remote.
+shell-integration-features = ssh-env
+
+# Per-host settings (font-size, theme, ...) go in ~/.config/ghostty/local,
+# which is not managed by sway-home; skipped when absent. Loaded after
+# this file, so anything set there wins.
+config-file = ?local
