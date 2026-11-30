@@ -19,7 +19,8 @@ set $term-float sh -c 'if command -v ghostty >/dev/null; then ghostty; else foot
 set $term-foot foot
 
 # Your preferred application launcher
-set $rofi_cmd rofi -terminal '$term'
+# $term was never defined, so Terminal=true apps failed with "$term": not found.
+set $rofi_cmd rofi -terminal ~/.config/sway/scripts/terminal
 set $menu $rofi_cmd -show combi -combi-modes drun#run -modes combi
 
 set $powermenu ~/.config/waybar/scripts/power-menu.sh

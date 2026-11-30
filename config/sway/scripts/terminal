@@ -1,0 +1,9 @@
+#!/bin/sh
+# Preferred terminal: ghostty if installed, else foot. Arguments pass
+# through, so `terminal -e cmd args` works with both (foot ignores -e).
+# Used as rofi's -terminal, which runs Terminal=true desktop entries as
+# `<terminal> -e <cmd>`.
+if command -v ghostty >/dev/null 2>&1; then
+  exec ghostty "$@"
+fi
+exec foot "$@"
