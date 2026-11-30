@@ -357,7 +357,7 @@ admin git commit -am "update flake inputs"
 ```
 
 Run `admin help` to list all recipes: `switch`, `test`, `update`,
-`upgrade`, `upgrade-force`, `flake-check`, `flake-upgrade`, `dev-build`,
+`upgrade`, `upgrade-keep-pins`, `flake-check`, `flake-upgrade`, `dev-build`,
 `dev-test`, and `git`
 (which is `git -C ~/nixos`, so `admin git …` works from anywhere). Each
 is the matching `just` recipe run in `~/nixos`, so `just switch` from
@@ -403,7 +403,7 @@ admin flake-check
 
 `admin upgrade` runs that check first and asks before rebuilding with
 stale pins, so you notice before the switch rather than after. Set
-`NO_FLAKE_CHECK=1`, or use `admin upgrade-force`, to skip it (offline,
+`NO_FLAKE_CHECK=1`, or use `admin upgrade-keep-pins`, to skip it (offline,
 or when you want the current pins on purpose).
 
 `admin flake-upgrade` does the whole juggle: push your source repos,
@@ -419,8 +419,8 @@ admin upgrade
 
 `admin upgrade --force` is those two in one: it pulls the pins forward
 instead of warning about them, then rebuilds (and stops if you decline
-the plan). Not to be confused with `admin upgrade-force`, which skips
-the pin check and keeps the pins as they are.
+the plan). Its opposite is `admin upgrade-keep-pins`, which skips the
+pin check and rebuilds with the pins as they are.
 
 Both recipes are thin wrappers around sway-home's
 [`bin/flake-sync.bb`](bin/flake-sync.bb) (`flake-sync --help`), which
