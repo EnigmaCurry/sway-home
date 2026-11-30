@@ -115,11 +115,15 @@
   (let [{:keys [exit out]} (apply git dir args)]
     (when (zero? exit) (not-empty out))))
 
+(def ^:dynamic *extra-env*
+  "Environment variables added to commands started by `run!`."
+  {})
+
 (defn run!
   "Echo a command, then run it with inherited stdio. Returns the exit code."
   [dir & args]
   (println (blue "   +") (dim (str "(" (tilde dir) ")")) (str/join " " args))
-  (:exit (apply proc/shell {:dir (str dir) :continue true} args)))
+  (:exit (apply proc/shell {:dir (str dir) :continue true :extra-env *extra-env*} args)))
 
 (defn run-or-die! [dir & args]
   (let [exit (apply run! dir args)]
@@ -590,13 +594,35 @@
     :else (do (print (str prompt " ")) (flush)
               (contains? #{"y" "yes"} (str/lower-case (str/trim (or (read-line) "")))))))
 
+(def nix-github-env
+  "Extra environment for `nix flake update`, so it resolves github: inputs
+  as the logged-in `gh` user. nix asks api.github.com for the head commit
+  of every unpinned github: input; anonymously that is capped at 60
+  requests an hour per IP, and an upgrade relocks several flakes, so a
+  couple of runs exhaust it (HTTP 403, 'API rate limit exceeded').
+  Authenticated requests get 5000. Empty -- nix runs as before -- when gh
+  is missing or logged out, or the user already set access-tokens."
+  (delay
+    (let [existing (str (System/getenv "NIX_CONFIG"))
+          token (when-not (str/includes? existing "access-tokens")
+                  (try (let [{:keys [exit out]}
+                             (proc/shell {:out :string :err :string :continue true}
+                                         "gh" "auth" "token" "--hostname" "github.com")]
+                         (when (zero? exit) (not-empty (str/trim out))))
+                       (catch Exception _ nil)))]
+      (if token
+        {"NIX_CONFIG" (str existing (when (seq existing) "\n")
+                           "access-tokens = github.com=" token)}
+        {}))))
+
 (defn execute-step! [{:keys [kind dir]}]
   (case kind
     :push (run-or-die! dir "git" "push")
     :pull (if (git-out dir "rev-parse" "--abbrev-ref" "@{u}")
             (run-or-die! dir "git" "pull" "--ff-only")
             (println "   " (dim "skipped: no upstream branch")))
-    :update (run-or-die! dir "nix" "flake" "update")
+    :update (binding [*extra-env* @nix-github-env]
+              (run-or-die! dir "nix" "flake" "update"))
     :commit-push
     (let [locks (mapv #(str (fs/relativize (str dir) (str %))) (nested-locks dir))
           changed (apply git-out dir "status" "--porcelain" "--" locks)]
