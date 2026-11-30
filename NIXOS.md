@@ -417,6 +417,11 @@ admin flake-upgrade
 admin upgrade
 ```
 
+`admin upgrade --force` is those two in one: it pulls the pins forward
+instead of warning about them, then rebuilds (and stops if you decline
+the plan). Not to be confused with `admin upgrade-force`, which skips
+the pin check and keeps the pins as they are.
+
 Both recipes are thin wrappers around sway-home's
 [`bin/flake-sync.bb`](bin/flake-sync.bb) (`flake-sync --help`), which
 they find in your sway-home checkout — `$SWAY_HOME`, else
