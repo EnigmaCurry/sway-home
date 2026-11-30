@@ -2,8 +2,8 @@
 , gtk-layer-shell, librsvg, adwaita-icon-theme }:
 
 # volpop: the volume dropdown behind waybar's volume module (source:
-# ./volpop.py). Shows the default output/input, every playing stream, and
-# *pinned* streams: sliders that stay in the menu whether or not the stream
+# ./volpop.py). Shows the default output/input and *pinned* streams (other
+# playing streams unfold on request): sliders that stay in the menu whether or not the stream
 # is live, matched by application + title substring (a Firefox tab is its
 # own stream, named after the tab title). A pin's volume is re-applied
 # whenever a matching stream appears. Pins are created from the menu and
