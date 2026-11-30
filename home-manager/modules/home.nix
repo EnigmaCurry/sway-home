@@ -164,7 +164,13 @@ EOF
    })
    (lib.mkIf config.my.home.sway.enable {
      # GUI desktop packages (Wayland/Sway) -- added on top of the dotfiles.
-     home.packages = import ./packages-gui.nix { inherit pkgs; }
+     home.packages = import ./packages-gui.nix {
+       inherit pkgs;
+       # A pinned sway-home (github input) carries a git rev; a local
+       # checkout brought in by `admin dev-build`/`dev-test` (path: input)
+       # does not. Dev builds get a visible marker (see pkgs/volpop).
+       dev = !(inputs.sway-home ? rev);
+     }
        ++ lib.optional config.my.home.nmApplet.enable pkgs.networkmanagerapplet;
 
      # notify-send only sends; something has to own the D-Bus name

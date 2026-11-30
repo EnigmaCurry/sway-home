@@ -1,5 +1,8 @@
-{ stdenvNoCC, python3, wrapGAppsHook3, gobject-introspection, gtk3
-, gtk-layer-shell, librsvg, adwaita-icon-theme }:
+{ lib, stdenvNoCC, python3, wrapGAppsHook3, gobject-introspection, gtk3
+, gtk-layer-shell, librsvg, adwaita-icon-theme
+# dev: built from a local sway-home checkout (admin dev-test), not a pinned
+# revision. The dropdown then wears a "DEV BUILD" banner and accent border.
+, dev ? false }:
 
 # volpop: the volume dropdown behind waybar's volume module (source:
 # ./volpop.py). Shows the default output/input and *pinned* streams (other
@@ -25,5 +28,7 @@ stdenvNoCC.mkDerivation {
   # icons come from Adwaita.
   preFixup = ''
     gappsWrapperArgs+=(--prefix XDG_DATA_DIRS : ${adwaita-icon-theme}/share)
+  '' + lib.optionalString dev ''
+    gappsWrapperArgs+=(--set VOLPOP_DEV 1)
   '';
 }

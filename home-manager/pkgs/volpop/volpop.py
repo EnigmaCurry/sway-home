@@ -48,6 +48,9 @@ PINS_FILE = os.path.join(
     "pins.json",
 )
 ROLES_FILE = os.path.join(os.path.dirname(PINS_FILE), "outputs.json")
+# Set by the nix wrapper when built from a local sway-home checkout
+# (`admin dev-test`) rather than a pinned revision.
+DEV = bool(os.environ.get("VOLPOP_DEV"))
 EPSILON = 0.006  # volumes closer than this are "the same"
 
 # role -> (icon, label)
@@ -61,6 +64,15 @@ CSS = b"""
     background-color: @theme_bg_color;
     border: 1px solid alpha(@theme_fg_color, 0.25);
     border-radius: 8px;
+}
+#volpop-panel.dev { border: 2px solid @warning_color; }
+#volpop-panel .dev-banner {
+    background-color: @warning_color;
+    color: @theme_bg_color;
+    font-weight: bold;
+    font-size: 0.8em;
+    border-radius: 4px;
+    padding: 1px 6px;
 }
 #volpop-panel .section {
     font-weight: bold;
@@ -694,6 +706,12 @@ class VolPop(Gtk.Application):
         for side in ("top", "bottom", "start", "end"):
             getattr(box, f"set_margin_{side}")(12)
         catcher.add(box)
+
+        if DEV:
+            catcher.get_style_context().add_class("dev")
+            banner = Gtk.Label(label="DEV BUILD \u2014 local sway-home checkout")
+            banner.get_style_context().add_class("dev-banner")
+            box.pack_start(banner, False, False, 0)
 
         self.out_row = DeviceRow(self, "sink")
         self.in_row = DeviceRow(self, "source")
