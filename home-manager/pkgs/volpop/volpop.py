@@ -3,7 +3,8 @@
 
 One long-lived process (GApplication single instance). Running `volpop`
 again toggles the dropdown; `volpop --daemon` starts it hidden so pinned
-volumes are enforced from login.
+volumes are enforced from login. Under home-manager that daemon is
+volpop.service, which is restarted whenever an upgrade changes volpop.
 
 The dropdown shows the default output/input and the pinned streams. Other
 playing streams sit behind a disclosure line ("N other streams") that folds

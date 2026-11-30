@@ -177,6 +177,25 @@ EOF
      # org.freedesktop.Notifications and draw the popup. The sway autostart
      # config relies on dunst being D-Bus activated, which this provides.
      services.dunst.enable = true;
+
+     # volpop's daemon as a user service, so that activating a configuration
+     # with a different volpop restarts it onto the new build (a bare
+     # `exec volpop --daemon` kept running the old one until logout).
+     # Deliberately not wanted by any target: the sway autostart config
+     # starts it once WAYLAND_DISPLAY is in the systemd user environment.
+     systemd.user.services.volpop = {
+       Unit.Description = "volpop volume dropdown daemon";
+       Service = {
+         ExecStart = "${pkgs.callPackage ../pkgs/volpop {
+           dev = !(inputs.sway-home ? rev);
+         }}/bin/volpop --daemon";
+         # No compositor (e.g. after logout): skip quietly rather than
+         # crash-loop against a dead socket.
+         ExecCondition = "${pkgs.runtimeShell} -c 'test -S \"$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY\"'";
+         Restart = "on-failure";
+         RestartSec = 2;
+       };
+     };
    })
    (lib.mkIf (config.my.home.sway.enable && config.my.home.darkMode.enable) {
      # Dark mode preference for GTK4/libadwaita apps, including sandboxed

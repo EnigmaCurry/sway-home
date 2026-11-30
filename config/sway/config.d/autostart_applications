@@ -11,7 +11,9 @@ exec which nm-applet >/dev/null 2>&1 && nm-applet --indicator
 
 # Volume dropdown for waybar. Started hidden so pinned volumes are
 # enforced before the menu is first opened.
-exec which volpop >/dev/null 2>&1 && volpop --daemon
+# Where home-manager provides volpop.service, run it under systemd so an
+# upgrade restarts it onto the new build; otherwise launch it directly.
+exec sh -c 'if systemctl --user cat volpop.service >/dev/null 2>&1; then systemctl --user import-environment WAYLAND_DISPLAY SWAYSOCK; systemctl --user start volpop.service; elif command -v volpop >/dev/null 2>&1; then volpop --daemon; fi'
 
 # Bluetooth Applet
 exec which blueman-applet >/dev/null 2>&1 && blueman-applet
