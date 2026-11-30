@@ -29,6 +29,8 @@
 
     "idle_inhibitor": {
         "format": "{icon} ",
+        "tooltip-format-activated": "This machine will never sleep",
+        "tooltip-format-deactivated": "This machine will sleep when idle",
         "format-icons":{
             "activated": "",
             "deactivated": ""
@@ -53,8 +55,7 @@
 
     "clock": {
         "interval": 10,
-        "format-alt": " {:%e %b %Y}", // Icon: calendar-alt
-        "format": "{:%I:%M}", // for 24 hour use "{:%H:%M}"
+        "format": " {:%e %b %Y  %I:%M}", // for 24 hour use "{:%H:%M}"
         "tooltip-format": "{:%e %B %Y}"
     },
 
