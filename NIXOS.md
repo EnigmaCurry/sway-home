@@ -357,10 +357,29 @@ admin git commit -am "update flake inputs"
 ```
 
 Run `admin help` to list all recipes: `switch`, `test`, `update`,
-`upgrade`, `upgrade-force`, `flake-check`, `flake-upgrade`, and `git`
+`upgrade`, `upgrade-force`, `flake-check`, `flake-upgrade`, `dev-build`,
+`dev-test`, and `git`
 (which is `git -C ~/nixos`, so `admin git …` works from anywhere). Each
 is the matching `just` recipe run in `~/nixos`, so `just switch` from
 inside the repo still works too.
+
+### Trying sway-home changes before publishing them (`dev-build` / `dev-test`)
+
+The normal loop -- commit and push sway-home, `admin flake-upgrade`,
+`admin upgrade` -- is what keeps every machine on the same revision, but
+it is slow for iterating on a change. With a sway-home checkout at
+`~/git/vendor/enigmacurry/sway-home` (or wherever `SWAY_HOME` points), two
+recipes build this host against that checkout exactly as it is on disk,
+uncommitted and untracked files included:
+
+```
+admin dev-build   # build only, then list what differs from the running system
+admin dev-test    # build and activate; no boot entry, reverts on reboot
+```
+
+Neither touches `flake.lock`, so there is nothing to undo in the repo.
+`admin switch` puts the pinned configuration back. When the change works,
+publish it the usual way.
 
 ### Keeping the pins in sync (`flake-check` / `flake-upgrade`)
 
