@@ -19,6 +19,15 @@ build-iso:
 
 # Update this flake's flake.lock (nixpkgs, home-manager, disko, ...)
 update:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Resolve github: inputs as the logged-in `gh` user when there is one.
+    # Anonymous api.github.com requests are capped at 60 an hour per IP,
+    # and past that nix quietly keeps the stale pin ("using cached version").
+    nl=$'\n'
+    if [[ "${NIX_CONFIG:-}" != *access-tokens* ]] && token=$(gh auth token --hostname github.com 2>/dev/null) && [ -n "$token" ]; then
+        export NIX_CONFIG="${NIX_CONFIG:+$NIX_CONFIG$nl}access-tokens = github.com=$token"
+    fi
     nix flake update
 
 # Show flake inputs
@@ -59,7 +68,17 @@ _ensure-git-config:
 
 # Update home-manager flake.lock
 hm-update:
-    cd home-manager; nix flake update
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Resolve github: inputs as the logged-in `gh` user when there is one.
+    # Anonymous api.github.com requests are capped at 60 an hour per IP,
+    # and past that nix quietly keeps the stale pin ("using cached version").
+    nl=$'\n'
+    if [[ "${NIX_CONFIG:-}" != *access-tokens* ]] && token=$(gh auth token --hostname github.com 2>/dev/null) && [ -n "$token" ]; then
+        export NIX_CONFIG="${NIX_CONFIG:+$NIX_CONFIG$nl}access-tokens = github.com=$token"
+    fi
+    cd home-manager
+    nix flake update
 
 # Pull latest changes from remote (resets flake.lock to trust remote)
 hm-pull:
