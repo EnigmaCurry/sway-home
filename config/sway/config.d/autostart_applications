@@ -9,6 +9,10 @@ exec which lxpolkit >/dev/null 2>&1 && lxpolkit
 # Network Applet
 exec which nm-applet >/dev/null 2>&1 && nm-applet --indicator
 
+# Volume dropdown for waybar. Started hidden so pinned volumes are
+# enforced before the menu is first opened.
+exec which volpop >/dev/null 2>&1 && volpop --daemon
+
 # Bluetooth Applet
 exec which blueman-applet >/dev/null 2>&1 && blueman-applet
 

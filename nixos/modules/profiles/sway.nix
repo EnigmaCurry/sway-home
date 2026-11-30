@@ -45,6 +45,16 @@ in
       lxsession
     ];
 
+    # Screen sharing: xdg-desktop-portal-wlr (enabled by programs.sway)
+    # needs an output chooser, or screencast requests (OBS "Open Selector",
+    # browser screen share) fail silently -- it probes for mew/fuzzel/wofi,
+    # finds none, and logs "wlroots: no output found". slurp gives a
+    # visual output picker.
+    xdg.portal.wlr.settings.screencast = {
+      chooser_type = lib.mkDefault "simple";
+      chooser_cmd = lib.mkDefault "${pkgs.slurp}/bin/slurp -f %o -or";
+    };
+
     fonts.packages = with pkgs; [
       nerd-fonts.jetbrains-mono
     ];

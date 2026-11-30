@@ -14,5 +14,7 @@ with pkgs; [
   wl-clipboard            # clipboard
   wdisplays               # display layout GUI
   glib                    # gsettings CLI
+  libnotify               # notify-send (shown by dunst, see home.nix)
+  (callPackage ./../pkgs/volpop { })  # waybar volume dropdown
   nerd-fonts.jetbrains-mono
 ]

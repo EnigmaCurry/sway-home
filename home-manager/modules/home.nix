@@ -166,6 +166,11 @@ EOF
      # GUI desktop packages (Wayland/Sway) -- added on top of the dotfiles.
      home.packages = import ./packages-gui.nix { inherit pkgs; }
        ++ lib.optional config.my.home.nmApplet.enable pkgs.networkmanagerapplet;
+
+     # notify-send only sends; something has to own the D-Bus name
+     # org.freedesktop.Notifications and draw the popup. The sway autostart
+     # config relies on dunst being D-Bus activated, which this provides.
+     services.dunst.enable = true;
    })
    (lib.mkIf (config.my.home.sway.enable && config.my.home.darkMode.enable) {
      # Dark mode preference for GTK4/libadwaita apps, including sandboxed

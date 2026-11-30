@@ -41,7 +41,7 @@
             "critical": 15
         },
         "format": "{capacity}% {icon}",
-        "format-charging": "{capacity}% ",
+        "format-charging": "{capacity}% ",
         "format-plugged": "{capacity}% ",
         "format-icons": ["", "", "", "", ""]
     },
@@ -128,20 +128,25 @@
         "scroll-step": 1, // %, can be a float
         "format": "{volume}% {icon}",
         "format-bluetooth": "{volume}% {icon}  {format_source}",
-        "format-bluetooth-muted": " {icon}  {format_source}",
-        "format-muted": "婢 {format_source}",
+        "format-bluetooth-muted": "󰖁 {icon}  {format_source}",
+        "format-muted": "󰖁 {format_source}",
         "format-source": "{volume}% ",
         "format-source-muted": "",
         "format-icons": {
-            "headphone": "",
-            "hands-free": "וֹ",
-            "headset": "  ",
+            "headphone": "",
+            "hands-free": "󰋎",
+            "headset": " 󰋎 ",
             "phone": "",
             "portable": "",
             "car": "",
             "default": [""]
         },
-        "on-click": "pavucontrol",
+        // volpop: dropdown with device pickers and pinned per-stream
+        // sliders (home-manager/pkgs/volpop). Falls back to pavucontrol
+        // where it is not installed.
+        "on-click": "sh -c 'if command -v volpop >/dev/null; then volpop; else pavucontrol; fi'",
+        "on-click-right": "pavucontrol",
+        "on-click-middle": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
         "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +2%",
         "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -2%",
     },
@@ -183,7 +188,7 @@
     },
 
     "custom/files": {
-        "format": " ",
+        "format": " ",
         "on-click": "exec thunar",
         "tooltip": false
     },

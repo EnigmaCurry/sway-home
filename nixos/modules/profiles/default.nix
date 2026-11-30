@@ -19,5 +19,6 @@
     ./sound.nix
     ./dark-mode.nix
     ./thunar.nix
+    ./bluetooth.nix
   ];
 }

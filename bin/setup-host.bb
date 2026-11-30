@@ -130,7 +130,8 @@
    ["podman"  "Podman containers (Docker-compatible)"]
    ["flatpak" "Flatpak + Flathub remote"]
    ["libvirt" "libvirt/KVM virtualization (the `vm` command, virt-manager)"]
-   ["thunar"  "Thunar file manager (with GVfs / SMB support)"]])
+   ["thunar"  "Thunar file manager (with GVfs / SMB support)"]
+   ["bluetooth" "Bluetooth (BlueZ + blueman tray applet)"]])
 
 ;; Render one aligned `my.profiles.<key>.enable = true;` line: uncommented
 ;; when selected, a commented example otherwise.
@@ -243,17 +244,6 @@
    "  # is sufficient and short-circuits the second factor).\n"
    "  # security.pam.sshAgentAuth.enable        = true;\n"
    "  # security.pam.services.sudo.sshAgentAuth = true;\n\n"
-   "  # --- Optional: Bluetooth --------------------------------------------\n"
-   "  # The sway profile is already wired to auto-start blueman-applet (tray\n"
-   "  # icon) and has waybar/floating-window rules for blueman-manager; just\n"
-   "  # enable the two services below to turn on the BlueZ stack and install\n"
-   "  # blueman.\n"
-   "  # hardware.bluetooth = {\n"
-   "  #   enable = true;\n"
-   "  #   powerOnBoot = true;\n"
-   "  #   settings.General.Experimental = true;  # BLE battery reporting\n"
-   "  # };\n"
-   "  # services.blueman.enable = true;\n\n"
    "  # --- Desktop programs ---\n"
    "  # programs.firefox.enable = true;\n"
    "  # programs.gnupg.agent = { enable = true; enableSSHSupport = true; };\n"
