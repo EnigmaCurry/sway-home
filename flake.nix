@@ -90,6 +90,7 @@
 
               ./nixos/modules/unstable-overlay.nix
               ./nixos/modules/host-locale.nix
+              ./nixos/modules/virtual-cameras.nix
 
               ({ ... }: {
                 my.host = {

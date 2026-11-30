@@ -20,5 +20,7 @@
     ./dark-mode.nix
     ./thunar.nix
     ./bluetooth.nix
+    ./obs.nix
+    ./gaming.nix
   ];
 }

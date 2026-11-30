@@ -131,7 +131,9 @@
    ["flatpak" "Flatpak + Flathub remote"]
    ["libvirt" "libvirt/KVM virtualization (the `vm` command, virt-manager)"]
    ["thunar"  "Thunar file manager (with GVfs / SMB support)"]
-   ["bluetooth" "Bluetooth (BlueZ + blueman tray applet)"]])
+   ["bluetooth" "Bluetooth (BlueZ + blueman tray applet)"]
+   ["obs"     "OBS Studio (application audio capture, virtual camera)"]
+   ["gaming"  "Gaming (Steam, gamescope, Xbox controller driver; needs allowUnfree)"]])
 
 ;; Render one aligned `my.profiles.<key>.enable = true;` line: uncommented
 ;; when selected, a commented example otherwise.
@@ -379,7 +381,7 @@
   (println "Options:")
   (println "  --host NAME           Hostname (prompted if omitted).")
   (println "  --user NAME           Primary username (prompted; --adopt defaults to you).")
-  (println "  --profiles LIST       Comma-separated profiles to enable: sway,sound,podman,flatpak,libvirt.")
+  (println "  --profiles LIST       Comma-separated profiles to enable: sway,sound,podman,flatpak,libvirt,thunar,bluetooth,obs,gaming.")
   (println "                        Multi-select prompt if omitted; none = minimal server.")
   (println "  --git-name NAME       Git user.name for the first user's ~/.config/git/config.local")
   (println "                        (skips the first-login git identity wizard).")
