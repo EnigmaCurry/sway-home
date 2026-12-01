@@ -13,6 +13,7 @@
   imports = [
     ./dotfiles.nix
     ./sway.nix
+    ./scroll.nix
     ./libvirt.nix
     ./podman.nix
     ./flatpak.nix

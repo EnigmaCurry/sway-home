@@ -1,0 +1,13 @@
+#!/bin/sh
+# Toggle the current workspace between scroll's infinite strip ("nofit") and a
+# sway-like layout where every window is kept on screen and a new window
+# splits the focused one ("fitsplit"). The setting is per workspace.
+if scrollmsg -t get_scroller | grep -q '"fit": "nofit"'; then
+    scrollmsg -q 'set_mode fitsplit'
+    label="Tiled (sway-like): windows fit the screen"
+else
+    scrollmsg -q 'set_mode nofit'
+    label="Scrolling: windows extend off-screen"
+fi
+command -v notify-send >/dev/null && notify-send -t 1500 -h string:x-canonical-private-synchronous:layout "Layout" "$label"
+exit 0

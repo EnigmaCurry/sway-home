@@ -6,7 +6,17 @@
 # Read `man 5 sway` for a complete reference.
 
 # user config directory
+# (shared with scroll: ~/.config/scroll/config includes config.d/ too, so
+# anything sway-only belongs in this file instead.)
 include $HOME/.config/sway/config.d/*
 
 # only enable this if every app you use is compatible with wayland
 # xwayland disable
+
+#
+# Status Bar:
+#
+# Read `man 5 sway-bar` for more information about this section.
+bar {
+    swaybar_command waybar
+}

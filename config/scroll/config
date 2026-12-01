@@ -1,0 +1,79 @@
+# Config for scroll, a sway fork with a scrolling (niri / PaperWM) layout.
+#
+# Read `man 5 scroll` for a complete reference.
+
+# Everything sway uses (keys, theme, input, autostart, window rules) is shared.
+include $HOME/.config/sway/config.d/*
+
+### Scrolling layout
+#
+# New windows open as a half-screen column; the strip scrolls sideways.
+layout_default_width 0.5
+layout_default_height 1.0
+# Presets stepped through by cycle_size ($mod+[ and $mod+])
+layout_widths [0.25 0.33333333 0.5 0.666666667 0.75 1.0]
+layout_heights [0.33333333 0.5 0.666666667 1.0]
+focus_wrapping no
+
+animations {
+    enabled yes
+    default yes 300 var 3 [ 0.215 0.61 0.355 1 ]
+}
+
+### Key bindings
+#
+# These replace sway's container-tree bindings (splith/splitv, stacking,
+# tabbed, toggle split, focus parent), which scroll does not have.
+# --no-warn: they deliberately override the ones from sway's config.d/default.
+
+    # New windows open as a new column (h) or stack into the current column (v)
+    bindsym --no-warn $mod+b set_mode h
+    bindsym --no-warn $mod+v set_mode v
+
+    # Toggle this workspace between scrolling and sway-like "everything
+    # fits on screen" tiling
+    bindsym --no-warn $mod+s exec ~/.config/scroll/scripts/layout-toggle
+
+    # Fit the visible columns to the screen / share it equally between all
+    bindsym --no-warn $mod+w fit_size h visible proportional
+    bindsym $mod+Shift+w fit_size h all equal
+
+    # Maximize toggle
+    bindsym --no-warn $mod+e toggle_size this 1.0 1.0
+
+    unbindsym $mod+a
+
+    # Jump to the ends of the strip
+    bindsym $mod+Home focus beginning
+    bindsym $mod+End focus end
+
+    # Step the column width / window height through the presets
+    bindsym $mod+bracketleft cycle_size h prev
+    bindsym $mod+bracketright cycle_size h next
+    bindsym $mod+Shift+bracketleft cycle_size v prev
+    bindsym $mod+Shift+bracketright cycle_size v next
+
+    # Fine-grained width: 5% of the screen per step
+    # ($mod + right mouse drag resizes freely, via floating_modifier)
+    bindsym $mod+Ctrl+$left resize shrink width 5 ppt
+    bindsym $mod+Ctrl+$right resize grow width 5 ppt
+    bindsym $mod+Ctrl+Left resize shrink width 5 ppt
+    bindsym $mod+Ctrl+Right resize grow width 5 ppt
+
+    # Center the focused column
+    bindsym $mod+c align center
+
+    # Overview of the whole strip; jump-to-window labels
+    bindsym --no-repeat $mod+o scale_workspace overview
+    bindsym --no-repeat $mod+slash jump tiling
+
+# Touchpad: 3-finger swipes scroll the strip natively; 4 fingers up = overview
+bindgesture swipe:4:up scale_workspace overview
+
+#
+# Status Bar:
+#
+# Read `man 5 scroll-bar` for more information about this section.
+bar {
+    scrollbar_command waybar
+}

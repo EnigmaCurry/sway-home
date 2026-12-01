@@ -126,6 +126,7 @@
 (def profile-catalog
   [["dotfiles" "Shell/CLI home environment (bashrc, ~/.config dotfiles, emacs, CLI tools) -- no GUI"]
    ["sway"    "Sway desktop (greetd login, sway, fonts, firefox; implies dotfiles)"]
+   ["scroll"  "scroll compositor (sway fork with a niri-style scrolling layout; needs sway)"]
    ["sound"   "PipeWire audio"]
    ["podman"  "Podman containers (Docker-compatible)"]
    ["flatpak" "Flatpak + Flathub remote"]
