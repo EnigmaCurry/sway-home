@@ -67,6 +67,12 @@ animations {
     bindsym --no-repeat $mod+o scale_workspace overview
     bindsym --no-repeat $mod+slash jump tiling
 
+# $mod + scroll wheel walks along the strip, one column per notch (replaces
+# sway's "resize height" on the same binding; $mod+Shift+wheel still resizes
+# width). $mod + middle mouse drag scrolls the strip freely.
+bindsym --no-warn --whole-window --border $mod+button4 focus left
+bindsym --no-warn --whole-window --border $mod+button5 focus right
+
 # Touchpad: 3-finger swipes scroll the strip natively; 4 fingers up = overview
 bindgesture swipe:4:up scale_workspace overview
 
