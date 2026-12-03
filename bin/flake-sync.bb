@@ -253,7 +253,14 @@
   [{:keys [ref] :as target}]
   (if-let [url (forge-url target)]
     (let [want (or ref "HEAD")
-          {:keys [exit out err]} (git home "ls-remote" url want)]
+          ;; ls-remote patterns are suffix matches, so git cannot turn them
+          ;; into a v2 ref-prefix: an unfiltered call streams every ref the
+          ;; repo has -- for nixpkgs, hundreds of thousands of refs/pull/*,
+          ;; which takes minutes. --heads --tags limits the listing to
+          ;; refs/heads/ and refs/tags/. HEAD has no such filter, so a bare
+          ;; HEAD lookup stays unfiltered (fine for the small repos that use it).
+          ref-filter (when ref ["--heads" "--tags"])
+          {:keys [exit out err]} (apply git home "ls-remote" (concat ref-filter [url want]))]
       (if-not (zero? exit)
         {:error (or (not-empty (last (str/split-lines (str err)))) "ls-remote failed")}
         (let [rows (for [line (str/split-lines out)
