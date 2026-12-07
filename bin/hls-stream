@@ -25,16 +25,38 @@ case $url in
 esac
 shift
 
-# Sticky-on-fullscreen helper (no-op without swaymsg).
-script_args=()
-if [ -f "$HOME/.config/mpv/hls-sticky.lua" ]; then
-    script_args=(--script="$HOME/.config/mpv/hls-sticky.lua")
-fi
-
 # Detach from the terminal: no input, no log output on stdout/stderr.
 mpv --profile=low-latency --cache=no \
     --demuxer-lavf-o=live_start_index=-1 \
-    ${script_args[@]+"${script_args[@]}"} \
     "$url" --no-terminal "$@" </dev/null >/dev/null 2>&1 &
+mpv_pid=$!
 disown 2>/dev/null || true   # disown is a bash builtin; harmless if unset
-echo "hls-stream: started mpv (pid $!)"
+
+# Sticky watcher: while windowed the mpv window sticks to all workspaces
+# (see media.conf); when it goes fullscreen it should stay on one
+# workspace instead. This watches the *compositor's* fullscreen state, so
+# it catches both mpv's own fullscreen and the sway/scroll fullscreen
+# keybind (which mpv never learns about). Needs swaymsg + jq; no-op
+# otherwise. Exits when mpv exits.
+if command -v swaymsg >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    (
+        last=""
+        while kill -0 "$mpv_pid" 2>/dev/null; do
+            mode=$(swaymsg -t get_tree 2>/dev/null |
+                jq -r --argjson p "$mpv_pid" \
+                    '[.. | objects | select(.pid? == $p) | (.fullscreen_mode // 0)] | .[0] // empty')
+            if [ -n "$mode" ] && [ "$mode" != "$last" ]; then
+                if [ "$mode" = "0" ]; then
+                    swaymsg "[pid=$mpv_pid] sticky enable" >/dev/null 2>&1 || true
+                else
+                    swaymsg "[pid=$mpv_pid] sticky disable" >/dev/null 2>&1 || true
+                fi
+                last=$mode
+            fi
+            sleep 1
+        done
+    ) &
+    disown 2>/dev/null || true
+fi
+
+echo "hls-stream: started mpv (pid $mpv_pid)"
