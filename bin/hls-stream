@@ -25,9 +25,16 @@ case $url in
 esac
 shift
 
+# Sticky-on-fullscreen helper (no-op without swaymsg).
+script_args=()
+if [ -f "$HOME/.config/mpv/hls-sticky.lua" ]; then
+    script_args=(--script="$HOME/.config/mpv/hls-sticky.lua")
+fi
+
 # Detach from the terminal: no input, no log output on stdout/stderr.
 mpv --profile=low-latency --cache=no \
     --demuxer-lavf-o=live_start_index=-1 \
+    ${script_args[@]+"${script_args[@]}"} \
     "$url" --no-terminal "$@" </dev/null >/dev/null 2>&1 &
 disown 2>/dev/null || true   # disown is a bash builtin; harmless if unset
 echo "hls-stream: started mpv (pid $!)"
