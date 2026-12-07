@@ -1,17 +1,18 @@
--- live-catchup: keep a live stream (HLS etc.) near the live edge.
+-- live-catchup: keep a live stream (HLS, SRT, ...) near the live edge.
 --
--- The demuxer timeline's `duration` tracks the playlist end, i.e. the
--- live edge, so lag = duration - time-pos. When lag grows (network
--- stutter, buffer buildup after a resize, ...) playback speeds up to
--- CATCHUP_SPEED until caught up, then returns to normal. Seeking does
--- not work on live streams, so this is the seamless alternative to
--- restarting the player.
+-- For HLS, the demuxer timeline's `duration` tracks the playlist end, so
+-- lag = duration - time-pos. When lag grows (network stutter, buffer
+-- buildup after a resize, ...) playback speeds up to CATCHUP_SPEED until
+-- caught up, then returns to normal. Inert on ordinary files and on
+-- streams without a duration.
 --
 -- Manual fallback: press L to reload the stream from the live edge in
 -- the same window (no restart, keeps position/size/stickiness).
 --
--- Used by the hls-stream launcher (passed via --script); inert on
--- ordinary files.
+-- Auto-loaded from ~/.config/mpv/scripts/ (mpv's script directory).
+--
+-- Fullscreen stickiness is handled compositor-side by
+-- ~/.config/sway/scripts/mpv-sticky-watch.sh instead.
 
 local lag_boost_above = 3.0   -- seconds behind before speeding up
 local lag_restore_below = 1.5 -- seconds behind before returning to 1x
@@ -43,8 +44,8 @@ mp.add_periodic_timer(1, function()
     end
 end)
 
--- Manual: reload the current URL in-place; live_start_index=-1 (set by
--- hls-stream) makes the demuxer reopen at the live edge.
+-- Manual: reload the current URL in-place; live_start_index=-1 (HLS) makes
+-- the demuxer reopen at the live edge.
 mp.add_key_binding("L", "reload-live", function()
     local path = mp.get_property("path")
     if path and path ~= "" then
