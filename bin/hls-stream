@@ -7,6 +7,10 @@
 # a playlist (or inside /hls/) are used as-is. Extra arguments are passed
 # through to mpv.
 #
+# Live catch-up: playback speeds up automatically when it falls more than
+# ~3s behind the live edge, and pressing L in the player reloads the
+# stream from the live edge in-place (same window, no restart).
+#
 # Portable: needs only bash and mpv. Paste into ~/.bashrc instead of
 # installing if you prefer a shell function.
 #
@@ -25,9 +29,17 @@ case $url in
 esac
 shift
 
+# Live catch-up helper (auto speed-up when behind the live edge; press L
+# to reload from the live edge). No-op if the script is missing.
+script_args=()
+if [ -f "$HOME/.config/mpv/live-catchup.lua" ]; then
+    script_args=(--script="$HOME/.config/mpv/live-catchup.lua")
+fi
+
 # Detach from the terminal: no input, no log output on stdout/stderr.
 mpv --profile=low-latency --cache=no \
     --demuxer-lavf-o=live_start_index=-1 \
+    ${script_args[@]+"${script_args[@]}"} \
     "$url" --no-terminal "$@" </dev/null >/dev/null 2>&1 &
 mpv_pid=$!
 disown 2>/dev/null || true   # disown is a bash builtin; harmless if unset
