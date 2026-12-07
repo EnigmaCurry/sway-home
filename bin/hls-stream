@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# hls-stream — play an HLS share URL in mpv, detached from the terminal.
+#
+#   hls-stream https://stream.example.com/s/abc123
+#
+# Bare share URLs get /hls/index.m3u8 appended; URLs that already point at
+# a playlist (or inside /hls/) are used as-is. Extra arguments are passed
+# through to mpv.
+#
+# Portable: needs only bash and mpv. Paste into ~/.bashrc instead of
+# installing if you prefer a shell function.
+
+set -euo pipefail
+
+url=${1:?usage: hls-stream <stream-url>}
+url=${url%/}
+case $url in
+    *.m3u8)   ;;                          # already a playlist URL
+    */hls)    url="$url/index.m3u8" ;;    # ends at /hls
+    */hls/*)  ;;                          # already inside /hls/
+    *)        url="$url/hls/index.m3u8" ;; # bare share URL
+esac
+shift
+
+# Detach from the terminal: no input, no log output on stdout/stderr.
+mpv "$url" --profile=low-latency --no-terminal "$@" </dev/null >/dev/null 2>&1 &
+disown 2>/dev/null || true   # disown is a bash builtin; harmless if unset
+echo "hls-stream: started mpv (pid $!)"
