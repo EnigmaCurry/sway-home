@@ -23,6 +23,8 @@ esac
 shift
 
 # Detach from the terminal: no input, no log output on stdout/stderr.
-mpv "$url" --profile=low-latency --no-terminal "$@" </dev/null >/dev/null 2>&1 &
+mpv --profile=low-latency --cache=no \
+    --demuxer-lavf-o=live_start_index=-1 \
+    "$url" --no-terminal "$@" </dev/null >/dev/null 2>&1 &
 disown 2>/dev/null || true   # disown is a bash builtin; harmless if unset
 echo "hls-stream: started mpv (pid $!)"
