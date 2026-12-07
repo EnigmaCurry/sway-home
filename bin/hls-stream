@@ -9,6 +9,9 @@
 #
 # Portable: needs only bash and mpv. Paste into ~/.bashrc instead of
 # installing if you prefer a shell function.
+#
+# Sway window rules (floating, sticky, borderless) for this script:
+# https://github.com/EnigmaCurry/sway-home/blob/master/config/sway/config.d/media.conf
 
 set -euo pipefail
 
