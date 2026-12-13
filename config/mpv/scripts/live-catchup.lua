@@ -3,8 +3,8 @@
 -- For HLS, the demuxer timeline's `duration` tracks the playlist end, so
 -- lag = duration - time-pos. When lag grows (network stutter, buffer
 -- buildup after a resize, ...) playback speeds up to CATCHUP_SPEED until
--- caught up, then returns to normal. Inert on ordinary files and on
--- streams without a duration.
+-- caught up, then returns to normal. Inert on ordinary (seekable) files
+-- and on streams without a duration (srt-catchup.lua handles SRT).
 --
 -- Manual fallback: press L to reload the stream from the live edge in
 -- the same window (no restart, keeps position/size/stickiness).
@@ -29,6 +29,15 @@ end
 
 mp.add_periodic_timer(1, function()
     if mp.get_property_native("pause") == true then return end
+    -- Ordinary files are seekable on their own; there duration - time-pos
+    -- is just the time remaining, and this would play the last minute of
+    -- every video at 1.5x. Live HLS is unseekable, or seekable only
+    -- through the demuxer cache (partially-seekable).
+    if mp.get_property_native("seekable") == true
+        and mp.get_property_native("partially-seekable") ~= true then
+        if boosted then set_speed(1.0); boosted = false end
+        return
+    end
     local dur = mp.get_property_native("duration")
     local pos = mp.get_property_native("time-pos")
     if not dur or not pos then return end
