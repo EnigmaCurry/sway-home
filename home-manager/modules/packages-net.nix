@@ -14,6 +14,7 @@ with pkgs; [
   sshfs
   rclone
   s3cmd
+  doctl                   # DigitalOcean CLI (screenshot-share-setup)
   tor
   apacheHttpd
   irssi

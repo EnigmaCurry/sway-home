@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+
+## Prepare a private DigitalOcean Space for `screenshot-share`:
+##
+##  1. Check that doctl is logged in (run `doctl auth init` first).
+##  2. Make a temporary full-access Spaces key, and use it to create the
+##     bucket and set a lifecycle rule that deletes objects after 1 day.
+##  3. Make a long-lived key that can only read/write this one bucket,
+##     and write ~/.config/screenshot-share/{env,rclone.conf} with it.
+##  4. Delete the temporary key (and the previous scoped key, if any).
+##  5. Self-test: upload, presign, fetch, and check that an unsigned
+##     URL is refused.
+##
+## Usage: screenshot-share-setup [--bucket NAME] [--region REGION]
+##
+## Running it again reuses the configured bucket and rotates its key.
+## Default region: nyc3. Default bucket: screenshots-<random>.
+
+set -euo pipefail
+
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/screenshot-share"
+EXPIRY_DAYS=1
+
+die() { echo "error: $*" >&2; exit 1; }
+log() { echo "==> $*" >&2; }
+
+usage() { sed -n '3,/^$/s/^## \{0,1\}//p' "$0"; }
+
+BUCKET="" REGION="" OLD_ACCESS_KEY=""
+if [[ -f "$CONF_DIR/env" ]]; then
+    # shellcheck source=/dev/null
+    source "$CONF_DIR/env"
+    OLD_ACCESS_KEY="${ACCESS_KEY:-}"
+fi
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --bucket) BUCKET="${2:?--bucket needs a value}"; shift 2 ;;
+        --region) REGION="${2:?--region needs a value}"; shift 2 ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage; die "unknown argument: $1" ;;
+    esac
+done
+
+REGION="${REGION:-nyc3}"
+if [[ -z "$BUCKET" ]]; then
+    BUCKET="screenshots-$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')"
+fi
+[[ "$BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] ||
+    die "invalid bucket name: $BUCKET (3-63 chars: a-z, 0-9, -)"
+ENDPOINT="${REGION}.digitaloceanspaces.com"
+KEY_NAME="screenshot-share-${BUCKET}"
+
+for cmd in doctl s3cmd rclone jq curl; do
+    command -v "$cmd" >/dev/null || die "missing command: $cmd"
+done
+
+log "Checking doctl authentication"
+doctl account get >/dev/null 2>&1 ||
+    die "doctl is not authenticated. Run: doctl auth init"
+
+TMP=$(mktemp -d)
+chmod 700 "$TMP"
+TEMP_ACCESS_KEY=""
+cleanup() {
+    if [[ -n "$TEMP_ACCESS_KEY" ]]; then
+        log "Deleting temporary full-access key"
+        doctl spaces keys delete "$TEMP_ACCESS_KEY" >/dev/null ||
+            echo "warning: could not delete temporary key $TEMP_ACCESS_KEY;" \
+                 "delete it in the DigitalOcean console" >&2
+    fi
+    rm -rf "$TMP"
+}
+trap cleanup EXIT
+
+## doctl prints a JSON array with one key object.
+create_key() { # name grants
+    doctl spaces keys create "$1" --grants "$2" -o json
+}
+
+## New keys take a few seconds to work; retry a command for up to ~60s.
+retry() {
+
+    for _ in $(seq 1 12); do
+        if "$@"; then return 0; fi
+        sleep 5
+    done
+    return 1
+}
+
+log "Creating temporary full-access Spaces key"
+json=$(create_key "screenshot-share-setup-$(date +%s)" 'bucket=;permission=fullaccess')
+TEMP_ACCESS_KEY=$(jq -r '.[0].access_key' <<<"$json")
+temp_secret=$(jq -r '.[0].secret_key' <<<"$json")
+[[ -n "$TEMP_ACCESS_KEY" && "$TEMP_ACCESS_KEY" != null ]] ||
+    die "unexpected doctl output: $json"
+
+cat >"$TMP/s3cfg" <<EOF
+[default]
+access_key = ${TEMP_ACCESS_KEY}
+secret_key = ${temp_secret}
+host_base = ${ENDPOINT}
+host_bucket = %(bucket)s.${ENDPOINT}
+use_https = True
+EOF
+s3() { s3cmd -c "$TMP/s3cfg" "$@"; }
+
+if s3 info "s3://${BUCKET}" >/dev/null 2>&1; then
+    log "Bucket ${BUCKET} already exists in ${REGION}"
+else
+    log "Creating bucket ${BUCKET} in ${REGION}"
+    retry s3 mb "s3://${BUCKET}" >/dev/null ||
+        die "could not create bucket ${BUCKET} (name taken, or wrong region?)"
+fi
+
+log "Setting lifecycle: delete objects after ${EXPIRY_DAYS} day(s)"
+s3 expire "s3://${BUCKET}" --expiry-days="${EXPIRY_DAYS}" >/dev/null
+s3 getlifecycle "s3://${BUCKET}" | grep -q "<Days>${EXPIRY_DAYS}</Days>" ||
+    die "lifecycle rule was not applied"
+
+log "Creating bucket-scoped key ${KEY_NAME}"
+json=$(create_key "$KEY_NAME" "bucket=${BUCKET};permission=readwrite")
+access_key=$(jq -r '.[0].access_key' <<<"$json")
+secret_key=$(jq -r '.[0].secret_key' <<<"$json")
+[[ -n "$access_key" && "$access_key" != null ]] ||
+    die "unexpected doctl output: $json"
+
+log "Writing ${CONF_DIR}"
+mkdir -p "$CONF_DIR"
+chmod 700 "$CONF_DIR"
+(
+    umask 077
+    cat >"$CONF_DIR/rclone.conf.new" <<EOF
+[spaces]
+type = s3
+provider = DigitalOcean
+access_key_id = ${access_key}
+secret_access_key = ${secret_key}
+endpoint = ${ENDPOINT}
+acl = private
+no_check_bucket = true
+EOF
+    cat >"$CONF_DIR/env.new" <<EOF
+# Written by screenshot-share-setup on $(date -Is)
+BUCKET=${BUCKET}
+REGION=${REGION}
+KEY_NAME=${KEY_NAME}
+ACCESS_KEY=${access_key}
+EOF
+)
+mv "$CONF_DIR/rclone.conf.new" "$CONF_DIR/rclone.conf"
+mv "$CONF_DIR/env.new" "$CONF_DIR/env"
+
+log "Self-test with the scoped key"
+rc() { rclone --config "$CONF_DIR/rclone.conf" "$@"; }
+test_key="selftest-$(date +%s).txt"
+echo "screenshot-share self-test" >"$TMP/selftest.txt"
+retry rc copyto "$TMP/selftest.txt" "spaces:${BUCKET}/${test_key}" 2>/dev/null ||
+    die "upload with the scoped key failed"
+url=$(rc link --expire 5m "spaces:${BUCKET}/${test_key}" | tail -n 1)
+curl -fsS "$url" | grep -q "self-test" || die "presigned URL did not work: $url"
+code=$(curl -s -o /dev/null -w '%{http_code}' "https://${BUCKET}.${ENDPOINT}/${test_key}")
+[[ "$code" == 403 ]] || echo "warning: unsigned URL returned HTTP $code (expected 403)" >&2
+rc deletefile "spaces:${BUCKET}/${test_key}"
+
+if [[ -n "$OLD_ACCESS_KEY" && "$OLD_ACCESS_KEY" != "$access_key" ]]; then
+    log "Deleting the previous scoped key"
+    doctl spaces keys delete "$OLD_ACCESS_KEY" >/dev/null 2>&1 ||
+        echo "warning: could not delete old key $OLD_ACCESS_KEY" >&2
+fi
+
+log "Done. Alt+Print will now upload to s3://${BUCKET} (${REGION})."

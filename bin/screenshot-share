@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+
+## Take an area screenshot, upload it to a private DigitalOcean Space,
+## and copy a presigned URL (valid for 30 minutes) to the clipboard.
+## Bound to Alt+Print in config/sway/config.d/default.
+##
+## The Space and its credentials are created by `screenshot-share-setup`,
+## which writes ~/.config/screenshot-share/{env,rclone.conf}. Objects in
+## the Space expire after 24 hours (bucket lifecycle rule). The PNG is
+## also kept locally in ~/Images/Screenshots.
+##
+## Any failure is reported as a critical desktop notification.
+
+set -uo pipefail
+
+APP=screenshot-share
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/screenshot-share"
+SHOTS_DIR="${SCREENSHOT_SHARE_DIR:-$HOME/Images/Screenshots}"
+URL_EXPIRE="${SCREENSHOT_SHARE_EXPIRE:-30m}"
+
+fail() {
+    notify-send -u critical -a "$APP" "Screenshot upload failed" "$1"
+    echo "$APP: $1" >&2
+    exit 1
+}
+
+for cmd in grimshot rclone wl-copy notify-send; do
+    command -v "$cmd" >/dev/null || fail "Missing command: $cmd"
+done
+
+[[ -f "$CONF_DIR/env" && -f "$CONF_DIR/rclone.conf" ]] ||
+    fail "Not configured. Run screenshot-share-setup in a terminal."
+# shellcheck source=/dev/null
+source "$CONF_DIR/env"
+[[ -n "${BUCKET:-}" ]] || fail "BUCKET is not set in $CONF_DIR/env"
+
+mkdir -p "$SHOTS_DIR" || fail "Cannot create $SHOTS_DIR"
+
+## grimshot exits 1 (and prints nothing) when the selection is cancelled.
+file=$(XDG_SCREENSHOTS_DIR="$SHOTS_DIR" grimshot save area)
+rc=$?
+if [[ $rc -eq 1 && -z "$file" ]]; then
+    exit 0
+fi
+[[ $rc -eq 0 && -f "$file" ]] || fail "grimshot failed (exit $rc)"
+
+## Random suffix so object names cannot be guessed from the timestamp.
+rand=$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+key="$(date +%Y%m%d-%H%M%S)-${rand}.png"
+remote="spaces:${BUCKET}/${key}"
+rclone=(rclone --config "$CONF_DIR/rclone.conf" --contimeout 10s --timeout 60s
+        --retries 2 --low-level-retries 2)
+
+if ! err=$("${rclone[@]}" copyto "$file" "$remote" 2>&1); then
+    fail "Upload to ${BUCKET} failed: $(tail -n 1 <<<"$err")"
+fi
+
+if ! url=$("${rclone[@]}" link --expire "$URL_EXPIRE" "$remote" 2>&1); then
+    fail "Could not sign URL: $(tail -n 1 <<<"$url")"
+fi
+url=$(tail -n 1 <<<"$url")
+[[ "$url" == https://* ]] || fail "Unexpected link output: $url"
+
+printf '%s' "$url" | wl-copy || fail "Could not copy URL to clipboard"
+notify-send -a "$APP" -i "$file" "Screenshot shared" \
+    "Link copied to clipboard (expires in ${URL_EXPIRE})"
+echo "$url"

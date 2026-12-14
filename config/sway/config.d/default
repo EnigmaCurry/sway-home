@@ -229,7 +229,8 @@ bindsym $mod+r mode "resize"
 #
     bindsym print exec mkdir -p ~/Images/Screenshots && XDG_SCREENSHOTS_DIR=~/Images/Screenshots grimshot --notify savecopy active
     bindsym Shift+print exec mkdir -p ~/Images/Screenshots && XDG_SCREENSHOTS_DIR=~/Images/Screenshots grimshot --notify savecopy area
-    bindsym Alt+print exec mkdir -p ~/Images/Screenshots && XDG_SCREENSHOTS_DIR=~/Images/Screenshots grimshot --notify save area | wl-copy --trim-newline
+    # Upload area to a DigitalOcean Space, copy a 30m presigned URL (see bin/screenshot-share-setup)
+    bindsym Alt+print exec ~/bin/screenshot-share
 #
 # Keybindings List
 #

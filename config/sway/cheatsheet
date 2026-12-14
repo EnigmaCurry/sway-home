@@ -146,7 +146,8 @@ They are enabled -  you may need to hold down the function key while doing so.
    # Screenshots (saved to ~/Images/Screenshots):
     PrintScr for active window screenshot (image to clipboard)
     Shift+PrintScr for area screenshot (image to clipboard)
-    Alt+PrintScr for area screenshot (file path to clipboard)
+    Alt+PrintScr for area screenshot (upload, 30m share URL to clipboard;
+                 first run screenshot-share-setup)
 
 # App Shortcuts:
 +n thunar
