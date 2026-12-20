@@ -1,0 +1,17 @@
+#!/bin/bash
+# sway-home: plain black screensaver.
+#
+# Omarchy's screensaver is a ttfx text-animation overlay (matrix rain,
+# fireworks, ...) with no blank mode. setup.sh links this over the packaged
+# binary in ~/bin, which is first on the session PATH, so the idle service's
+# `bash -lc ... omarchy-launch-screensaver` call resolves here. dpms-blanking
+# the outputs is the plain black screensaver; Hyprland wakes them on input.
+# Honors `omarchy toggle screensaver`.
+#
+# To get the animation back: rm ~/bin/omarchy-launch-screensaver (setup.sh
+# re-applies the wrapper on the next run).
+
+if omarchy-toggle-enabled screensaver-off 2>/dev/null; then
+    exit 0
+fi
+exec hyprctl dispatch 'hl.dsp.dpms("off")'

@@ -40,8 +40,8 @@ also:
  * links `~/.config/hypr/sway-home.lua` and adds
    `require("hypr.sway-home")` to the end of `~/.config/hypr/hyprland.lua`.
    Hyprland reloads it automatically.
- * applies the window look: no gaps and opaque windows (`omarchy_look`,
-   see Hyprland config below);
+ * applies the look: no gaps, opaque windows, and a plain black
+   screensaver (`omarchy_look`, see Hyprland config below);
 
 Like everywhere else, `setup.sh` never replaces an existing entry in
 `~/.config`, and it lists each one it skips. On a fresh Omarchy install
@@ -91,6 +91,15 @@ follows the choice. Both toggles live in
 `~/.local/state/omarchy/toggles/hypr/` and load after every theme, so
 updates and theme switches keep them. They are per-machine state rather
 than part of this repo, and the `on` form keeps re-runs idempotent.
+
+The screensaver is shadowed the same way. Omarchy's is a ttfx
+text-animation overlay with no blank mode, so `omarchy_look` links
+`omarchy/bin/omarchy-launch-screensaver` over the packaged binary in
+`~/bin` (first on the session PATH): the idle service's `bash -lc` call
+resolves there, dpms-blanks the outputs, and Hyprland wakes them on
+input. It honors `omarchy toggle screensaver`;
+`rm ~/bin/omarchy-launch-screensaver` gets the animation back until the
+next `setup.sh` run.
 
 ## Shell
 

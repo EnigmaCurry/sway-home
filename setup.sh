@@ -154,14 +154,18 @@ omarchy_hyprland() {
 }
 
 omarchy_look() {
-    ## Apply sway-home's window look on every Omarchy install: no gaps
-    ## (the toggle also drops borders and squares the corners) and opaque
-    ## windows. Both are Omarchy toggles stored in
+    ## Apply sway-home's look on every Omarchy install: no gaps (the toggle
+    ## also drops borders and squares the corners), opaque windows, and a
+    ## plain black screensaver. The first two are Omarchy toggles stored in
     ## ~/.local/state/omarchy/toggles/hypr/, loaded after every theme, so
-    ## updates and theme switches keep them. The "on" form is idempotent:
+    ## updates and theme switches keep them; the "on" form is idempotent,
     ## re-running setup.sh re-applies the look, it never flips it back.
     (set -x; omarchy-hyprland-toggle window-no-gaps on)
     (set -x; omarchy hyprland window transparency opaque)
+    ## Omarchy's screensaver is a ttfx text-animation overlay with no blank
+    ## mode; shadow it in ~/bin (first on the session PATH) with a wrapper
+    ## that dpms-blanks the outputs instead. Hyprland wakes them on input.
+    link "${SRC_DIR}/omarchy/bin/omarchy-launch-screensaver" "${HOME}/bin/omarchy-launch-screensaver"
 }
 
 if is_omarchy; then
