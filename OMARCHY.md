@@ -40,6 +40,8 @@ also:
  * links `~/.config/hypr/sway-home.lua` and adds
    `require("hypr.sway-home")` to the end of `~/.config/hypr/hyprland.lua`.
    Hyprland reloads it automatically.
+ * applies the window look: no gaps and opaque windows (`omarchy_look`,
+   see Hyprland config below);
 
 Like everywhere else, `setup.sh` never replaces an existing entry in
 `~/.config`, and it lists each one it skips. On a fresh Omarchy install
@@ -80,6 +82,15 @@ One exception: the top-level flags in `hyprland.lua`
 `require("default.hypr.omarchy")`, so they can't come from a
 required module; using one would need a `setup.sh` change like the
 existing require-line insertion.
+
+`setup.sh` also fixes the window look on every Omarchy install
+(`omarchy_look`): no gaps — via the `window-no-gaps` toggle, which also
+drops borders and squares the corners — and opaque windows, via
+`omarchy hyprland window transparency opaque`, so the theme's glass
+follows the choice. Both toggles live in
+`~/.local/state/omarchy/toggles/hypr/` and load after every theme, so
+updates and theme switches keep them. They are per-machine state rather
+than part of this repo, and the `on` form keeps re-runs idempotent.
 
 ## Shell
 

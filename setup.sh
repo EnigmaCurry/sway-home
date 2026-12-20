@@ -153,6 +153,17 @@ omarchy_hyprland() {
     fi
 }
 
+omarchy_look() {
+    ## Apply sway-home's window look on every Omarchy install: no gaps
+    ## (the toggle also drops borders and squares the corners) and opaque
+    ## windows. Both are Omarchy toggles stored in
+    ## ~/.local/state/omarchy/toggles/hypr/, loaded after every theme, so
+    ## updates and theme switches keep them. The "on" form is idempotent:
+    ## re-running setup.sh re-applies the look, it never flips it back.
+    (set -x; omarchy-hyprland-toggle window-no-gaps on)
+    (set -x; omarchy hyprland window transparency opaque)
+}
+
 if is_omarchy; then
     omarchy_packages
     omarchy_backup_dotfiles
@@ -166,4 +177,5 @@ link bashrc ${HOME}/.bashrc
 link inputrc ${HOME}/.inputrc
 link psqlrc ${HOME}/.psqlrc
 is_omarchy && omarchy_hyprland
+is_omarchy && omarchy_look
 git_config
