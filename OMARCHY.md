@@ -95,9 +95,11 @@ than part of this repo, and the `on` form keeps re-runs idempotent.
 The screensaver is shadowed the same way. Omarchy's is a ttfx
 text-animation overlay with no blank mode, so `omarchy_look` links
 `omarchy/bin/omarchy-launch-screensaver` over the packaged binary in
-`~/bin` (first on the session PATH): the idle service's `bash -lc` call
-resolves there, dpms-blanks the outputs, and Hyprland wakes them on
-input. It honors `omarchy toggle screensaver`;
+`~/bin`. The idle service's `bash -lc` is a non-interactive login
+shell that returns at `bashrc`'s interactive guard before the `path`
+module runs, so `bashrc` puts `~/bin` on PATH above that guard for it;
+the call then resolves to the wrapper, which dpms-blanks the outputs,
+and Hyprland wakes them on input. It honors `omarchy toggle screensaver`;
 `rm ~/bin/omarchy-launch-screensaver` gets the animation back until the
 next `setup.sh` run.
 
