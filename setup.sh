@@ -97,7 +97,8 @@ is_omarchy() {
 
 omarchy_packages() {
     ## Packages sway-home expects that Omarchy does not ship:
-    local packages=(emacs-wayland keychain direnv just rclone sway-contrib playerctl)
+    local packages=(emacs-wayland keychain direnv just rclone sway-contrib playerctl
+                    libfido2)  # libfido2: ssh -sk (security key) keys
     echo "## Installing packages for Omarchy ..."
     (set -x; sudo pacman -S --needed --noconfirm "${packages[@]}")
     ## babashka is not in the Arch repos; mise (shipped with Omarchy) has it.

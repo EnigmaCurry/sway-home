@@ -32,7 +32,8 @@ When `setup.sh` detects Omarchy (`ID=omarchy` in `/etc/os-release`), it
 also:
 
  * installs `emacs-wayland keychain direnv just rclone sway-contrib
-   playerctl` with pacman, and babashka (for the git extensions) with
+   playerctl libfido2` with pacman (libfido2 for `-sk` security-key SSH
+   keys), and babashka (for the git extensions) with
    `mise use --global babashka`;
  * moves Omarchy's `~/.bashrc` and `~/.bash_profile` to `*.omarchy`
    before it links sway-home's versions;
