@@ -30,7 +30,16 @@ ps1_generator() {
     # docker context inspect --format '{{ .Name }}'
     Time12h="\T"; Time12a="\@"; ShortHost="${PS1_HOSTNAME:-\h}"; Username="\u";
     PathShort="\W"; PathFull="\w"; NewLine="\n"; Jobs="\j";
-    source ~/.config/git-prompt.sh
+    # home-manager installs ~/.config/git-prompt.sh; distro git packages
+    # ship the same file (Arch, then Fedora/Debian paths).
+    local git_prompt
+    for git_prompt in ~/.config/git-prompt.sh \
+                      /usr/share/git/completion/git-prompt.sh \
+                      /usr/share/git-core/contrib/completion/git-prompt.sh \
+                      /usr/lib/git-core/git-sh-prompt; do
+        [[ -r "${git_prompt}" ]] && source "${git_prompt}" && break
+    done
+    declare -F __git_ps1 >/dev/null || __git_ps1() { :; }
     Color_Off="\[\033[0m\]"; IBlack="\[\033[0;90m\]"; BWhite="\[\033[1;37m\]"; BGreen="\[\033[1;32m\]";
     BIRed="\[\033[1;91m\]"; BIWhite="\[\033[1;97m\]"; BIPurple="\[\033[1;95m\]"; BIBlue="\[\033[1;94m\]";
     GIT_PS1='$(git branch &>/dev/null;\

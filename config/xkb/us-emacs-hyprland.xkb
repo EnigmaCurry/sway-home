@@ -1,0 +1,9 @@
+// Hyprland (Omarchy) keymap: see emacs(hyprland) in symbols/emacs.
+// inet(evdev) keeps the XF86 media, volume and brightness keys.
+xkb_keymap {
+	xkb_keycodes  { include "evdev+aliases(qwerty)"	};
+	xkb_types     { include "complete"	};
+	xkb_compat    { include "complete"	};
+	xkb_symbols   { include "pc+us+inet(evdev)+emacs(hyprland)"	};
+	xkb_geometry  { include "pc(pc105)"	};
+};

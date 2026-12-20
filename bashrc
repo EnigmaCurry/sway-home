@@ -9,6 +9,7 @@ modules=(
     funcs
     git-setup
     vars
+    omarchy
     bugs
     path
     terminal

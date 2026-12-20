@@ -49,4 +49,6 @@ __git_config_setup() {
     fi
 }
 
-__git_config_setup
+# Only ask when someone can answer: without a terminal on stdin, read
+# hits EOF and ask_no_blank loops forever.
+[[ -t 0 ]] && __git_config_setup

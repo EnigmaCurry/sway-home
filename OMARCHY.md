@@ -1,0 +1,107 @@
+# Sway-Home on Omarchy
+
+[Omarchy](https://omarchy.org/) is an Arch-based desktop built on
+Hyprland. On Omarchy, sway-home keeps Omarchy's desktop (Hyprland, its
+shell, menus and themes) and adds:
+
+ * your bash config, `~/bin` scripts, and app configs (mpv, tmux,
+   rofi, ...), from `setup.sh`;
+ * the emacs keyboard layout and your sway key bindings, as Hyprland
+   overrides in [omarchy/hypr/sway-home.lua](omarchy/hypr/sway-home.lua).
+
+## Setup
+
+Run this from a terminal on the Omarchy machine. It asks for your sudo
+password to install packages:
+
+```
+git clone https://github.com/enigmacurry/sway-home \
+   ~/git/vendor/enigmacurry/sway-home
+cd ~/git/vendor/enigmacurry/sway-home
+./setup.sh
+```
+
+When `setup.sh` detects Omarchy (`ID=omarchy` in `/etc/os-release`), it
+also:
+
+ * installs `emacs-wayland keychain direnv just rclone sway-contrib
+   playerctl` with pacman;
+ * moves Omarchy's `~/.bashrc` and `~/.bash_profile` to `*.omarchy`
+   before it links sway-home's versions;
+ * links `~/.config/hypr/sway-home.lua` and adds
+   `require("hypr.sway-home")` to the end of `~/.config/hypr/hyprland.lua`.
+   Hyprland reloads it automatically.
+
+Like everywhere else, `setup.sh` never replaces an existing entry in
+`~/.config`, and it lists each one it skips. On a fresh Omarchy install
+those are `foot`, `ghostty`, `kitty`, `tmux` and `gtk-3.0`: Omarchy's
+versions follow its theme switcher. To use sway-home's version of one,
+move Omarchy's aside and run `./setup.sh` again:
+
+```
+mv ~/.config/tmux ~/.config/tmux.omarchy && ./setup.sh
+```
+
+## Shell
+
+sway-home's `bashrc` replaces Omarchy's, which sourced
+`/usr/share/omarchy/default/bash/rc`. The
+[omarchy](config/bash/omarchy.sh) module keeps the parts the desktop
+needs: `OMARCHY_PATH`, Omarchy's PATH setup (agent-account wrappers,
+mise shims), `BROWSER`, and `mise activate`. Omarchy's starship prompt,
+zoxide, and its aliases (`ls` as eza, ...) are left out. Add the ones you
+want to `~/.bashrc.local`.
+
+## Keyboard
+
+[us-emacs-hyprland.xkb](config/xkb/us-emacs-hyprland.xkb) is loaded as
+Hyprland's `kb_file`:
+
+| Key          | sway (`us-emacs.xkb`) | Hyprland (`us-emacs-hyprland.xkb`) |
+|--------------|-----------------------|------------------------------------|
+| Caps Lock    | Control               | Control                            |
+| Left Control | Hyper (Mod4)          | Hyper (Mod3)                       |
+| Windows      | Super (Mod3), WM key  | Super (Mod4), WM key               |
+
+Hyprland's `SUPER` is Mod4, and every Omarchy binding uses it, so the
+Windows key stays on Mod4 and Hyper moves to Mod3. Either way, the
+Windows key drives the window manager and Left Control is Hyper in
+Emacs. Omarchy's `SUPER + CTRL + ...` bindings take Caps Lock as their
+Control.
+
+`kb_file` replaces Omarchy's layout and options, so Shift+Caps compose
+is gone and the layout is always `us`.
+
+## Key bindings
+
+Omarchy's bindings stay, except where a sway binding wants the same
+chord. See all of them with `omarchy menu keybindings --print`, or
+`SUPER + SPACE` > Learn.
+
+| Keys                     | Action                          | Replaces (Omarchy)          |
+|--------------------------|---------------------------------|-----------------------------|
+| `SUPER + H/J/K/L`        | Focus left/down/up/right        | J split, K keybindings, L layout |
+| `SUPER + SHIFT + H/J/K/L`| Swap window                     |                             |
+| `SUPER + E`              | Toggle split                    |                             |
+| `SUPER + W`              | Group windows (tabbed)          | Close (`SUPER + Q` remains) |
+| `SUPER + SHIFT + Q`      | Close window                    | Calculator                  |
+| `SUPER + SHIFT + SPACE`  | Toggle floating                 | Toggle top bar              |
+| `SUPER + D`              | App launcher                    |                             |
+| `SUPER + SHIFT + RETURN` | foot                            | Browser (`SUPER + SHIFT + B` remains) |
+| `SUPER + SHIFT + E`      | System menu                     |                             |
+| `SUPER + F1`             | Lock                            |                             |
+| `SUPER + SHIFT + C/R`    | Reload Hyprland                 |                             |
+| `ALT + PRINT`            | [screenshot-share](bin/screenshot-share) | Screen recording   |
+| `SUPER + SHIFT + D`      | OBS demo terminal               | Docker TUI                  |
+| `SUPER + F9`, `+ SHIFT`  | obs-do record / pause (if installed) |                        |
+
+`emacs` starts with the session when it is installed.
+
+## Undo
+
+```
+rm ~/.config/hypr/sway-home.lua
+sed -i '/sway-home/d' ~/.config/hypr/hyprland.lua
+mv ~/.bashrc.omarchy ~/.bashrc
+mv ~/.bash_profile.omarchy ~/.bash_profile
+```

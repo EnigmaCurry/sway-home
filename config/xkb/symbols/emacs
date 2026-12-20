@@ -69,6 +69,30 @@ xkb_symbols "none" {
 
 };
 
+// Hyprland (Omarchy) variant, used by ../us-emacs-hyprland.xkb
+// - CAPS  generates Control
+// - LCTL  generates Hyper, on Mod3
+// - LWIN  generates Super, on Mod4
+// - LALT/RALT generate Alt
+//
+// Hyprland's SUPER modifier is Mod4, and every Omarchy binding uses it,
+// so Super stays on Mod4 here (sway's variant moves it to Mod3) and Hyper
+// takes Mod3 instead. pc's fake <HYPR> key would otherwise pin Hyper to
+// Mod4 alongside Super, which is why Emacs read Hyper as Super; it is
+// emptied and left out of the modifier map.
+partial modifier_keys
+xkb_symbols "hyprland" {
+  replace key <CAPS> { [Control_L, Control_R] };
+  replace key <LCTL> { [Hyper_L] };
+  replace key <HYPR> { [NoSymbol] };
+  replace key <LWIN> { [Super_L, Super_R] };
+  replace key <RALT> { [Alt_L, Alt_R] };
+  modifier_map Control { <CAPS>, <RCTL> };
+  modifier_map Mod1    { <LALT>, <RALT> };
+  modifier_map Mod3    { <LCTL> };
+  modifier_map Mod4    { <LWIN>, <RWIN> };
+};
+
 // Local Variables:
 // mode: c
 // End:
