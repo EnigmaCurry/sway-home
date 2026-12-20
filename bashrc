@@ -21,6 +21,7 @@ modules=(
     just-completion
     alias
     editor
+    emacs
 
     rust
     video

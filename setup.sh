@@ -91,6 +91,32 @@ blog_scripts() {
     command -v bb >/dev/null || echo "## Install babashka (bb) for git vendor/deploy"
 }
 
+emacs_config() {
+    ## Link github.com/EnigmaCurry/emacs into ~/.emacs.d, file by file, as
+    ## home-manager/modules/emacs.nix does: ~/.emacs.d stays a real
+    ## directory, so state (straight/, backup/, history, ...) stays out of
+    ## the checkout. Run setup.sh again after the repo gains a top-level file.
+    local repo="${HOME}/git/vendor/enigmacurry/emacs"
+    local dest="${HOME}/.emacs.d" file
+    if [[ ! -d "${repo}" ]]; then
+        (set -x; git clone https://github.com/EnigmaCurry/emacs "${repo}") || return
+    fi
+    if [[ -L "${dest}" ]]; then
+        echo "## Skipping ${dest} (is a symlink)"; return
+    fi
+    mkdir -p "${dest}"
+    for file in "${repo}"/*; do
+        local file_dest="${dest}/$(basename "${file}")"
+        if [[ "$(readlink "${file_dest}")" == "${file}" ]]; then
+            continue
+        elif test -e "${file_dest}" || test -L "${file_dest}"; then
+            echo "## Skipping ${file_dest} (already exists)"
+        else
+            (set -x; ln -s "${file}" "${file_dest}")
+        fi
+    done
+}
+
 is_omarchy() {
     grep -qx "ID=omarchy" /etc/os-release 2>/dev/null
 }
@@ -134,6 +160,7 @@ fi
 link_dir config ${HOME}/.config
 link_dir bin ${HOME}/bin
 blog_scripts
+emacs_config
 link bash_profile ${HOME}/.bash_profile
 link bashrc ${HOME}/.bashrc
 link inputrc ${HOME}/.inputrc
