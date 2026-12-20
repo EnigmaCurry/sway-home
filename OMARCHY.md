@@ -51,6 +51,36 @@ move Omarchy's aside and run `./setup.sh` again:
 mv ~/.config/tmux ~/.config/tmux.omarchy && ./setup.sh
 ```
 
+## Hyprland config
+
+Omarchy configures Hyprland in Lua. The files split by owner, and the
+split matters because `omarchy update` migrations rewrite the user files
+in place: one copies packaged versions over `bindings.lua` and
+`input.lua`, another appends a binding to `bindings.lua`, another runs
+`sed --follow-symlinks` on it. Symlinking those files into this repo
+would make the migration edits land here instead. So only sway-home's
+own file is linked:
+
+| `~/.config/hypr/` file | Owner |
+|------------------------|-------|
+| `hyprland.lua` | Omarchy's entry point; `setup.sh` appends `require("hypr.sway-home")` to it (original kept as `hyprland.lua.pre-sway-home`) |
+| `bindings.lua`, `input.lua`, `looknfeel.lua`, `monitors.lua`, `autostart.lua` | Omarchy's user files; keep them stock so migrations apply cleanly |
+| `sway-home.lua` | sway-home's: symlink to `omarchy/hypr/sway-home.lua`, loaded last |
+
+Put all new personal Hyprland config — bindings, look and feel,
+monitors, autostart — in `omarchy/hypr/sway-home.lua`, or a new
+`omarchy/hypr/sway-home-<topic>.lua` linked and required the same way.
+It loads after Omarchy's defaults and the user files, so it overrides
+them: `o.rebind` for bindings, `hl.config` / `hl.monitor` for the rest.
+Validate after editing with `hyprctl reload` and `hyprctl configerrors`.
+
+One exception: the top-level flags in `hyprland.lua`
+(`omarchy_default_bindings`, `omarchy_preinstalled_bindings`,
+`omarchy_default_gestures`) must sit above
+`require("default.hypr.omarchy")`, so they can't come from a
+required module; using one would need a `setup.sh` change like the
+existing require-line insertion.
+
 ## Shell
 
 sway-home's `bashrc` replaces Omarchy's, which sourced
