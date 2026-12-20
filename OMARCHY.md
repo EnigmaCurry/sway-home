@@ -21,11 +21,19 @@ cd ~/git/vendor/enigmacurry/sway-home
 ./setup.sh
 ```
 
+On every distro, `setup.sh` also clones
+[blog.rymcg.tech](https://github.com/EnigmaCurry/blog.rymcg.tech) to
+`~/git/vendor/enigmacurry/blog.rymcg.tech` and links the same scripts
+from it into `~/bin` as home-manager does: `git vendor`, `git deploy`,
+`git deploy-key`, `git remote-proto`, and the rclone, ssh, proxmox and
+wireguard scripts. `git pull` in that checkout updates them.
+
 When `setup.sh` detects Omarchy (`ID=omarchy` in `/etc/os-release`), it
 also:
 
  * installs `emacs-wayland keychain direnv just rclone sway-contrib
-   playerctl` with pacman;
+   playerctl` with pacman, and babashka (for the git extensions) with
+   `mise use --global babashka`;
  * moves Omarchy's `~/.bashrc` and `~/.bash_profile` to `*.omarchy`
    before it links sway-home's versions;
  * links `~/.config/hypr/sway-home.lua` and adds

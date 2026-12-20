@@ -48,6 +48,49 @@ git_config() {
     echo 
 }
 
+blog_scripts() {
+    ## Scripts from blog.rymcg.tech, linked into ~/bin: the same list as
+    ## home.file in home-manager/modules/home.nix (keep them in step).
+    local repo="${HOME}/git/vendor/enigmacurry/blog.rymcg.tech"
+    local scripts=(
+        traefik/traefik_local_auth_proxy.sh:traefik_local_auth_proxy.sh
+        rclone/rclone_sync.sh:rclone_sync.sh
+        rclone/rclone_webdav.sh:rclone_webdav.sh
+        ssh/ssh_expose.sh:ssh_expose.sh
+        ssh/ssh_remote_xdg_open.sh:ssh_remote_xdg_open.sh
+        wireguard/wireguard_p2p.sh:wireguard_p2p.sh
+        netwatch/netwatch.sh:netwatch.sh
+        proxmox/proxmox_container.sh:proxmox_container.sh
+        proxmox/proxmox_firewall.sh:proxmox_firewall.sh
+        proxmox/proxmox_kvm.sh:proxmox_kvm.sh
+        proxmox/proxmox_nat.sh:proxmox_nat.sh
+        systemd/restic_backup.sh:restic_backup.sh
+        git/git_extensions.bb:git-vendor
+        git/git_extensions.bb:git-deploy
+        git/git_extensions.bb:git-deploy-key
+        git/git_extensions.bb:git-remote-proto
+    )
+    local entry src dest
+    if [[ ! -d "${repo}" ]]; then
+        (set -x; git clone https://github.com/EnigmaCurry/blog.rymcg.tech "${repo}") || return
+    fi
+    mkdir -p "${HOME}/bin"
+    for entry in "${scripts[@]}"; do
+        src="${repo}/src/${entry%%:*}"; dest="${HOME}/bin/${entry##*:}"
+        if [[ ! -f "${src}" ]]; then
+            echo "## Missing ${src}"
+        elif [[ "$(readlink "${dest}")" == "${src}" ]]; then
+            continue
+        elif test -e "${dest}" || test -L "${dest}"; then
+            echo "## Skipping ${dest} (already exists)"
+        else
+            (set -x; ln -s "${src}" "${dest}")
+        fi
+    done
+    ## git_extensions.bb (git vendor, git deploy, ...) runs on babashka:
+    command -v bb >/dev/null || echo "## Install babashka (bb) for git vendor/deploy"
+}
+
 is_omarchy() {
     grep -qx "ID=omarchy" /etc/os-release 2>/dev/null
 }
@@ -57,6 +100,8 @@ omarchy_packages() {
     local packages=(emacs-wayland keychain direnv just rclone sway-contrib playerctl)
     echo "## Installing packages for Omarchy ..."
     (set -x; sudo pacman -S --needed --noconfirm "${packages[@]}")
+    ## babashka is not in the Arch repos; mise (shipped with Omarchy) has it.
+    command -v bb >/dev/null || (set -x; mise use --global babashka@latest)
 }
 
 omarchy_backup_dotfiles() {
@@ -87,6 +132,7 @@ if is_omarchy; then
 fi
 link_dir config ${HOME}/.config
 link_dir bin ${HOME}/bin
+blog_scripts
 link bash_profile ${HOME}/.bash_profile
 link bashrc ${HOME}/.bashrc
 link inputrc ${HOME}/.inputrc
