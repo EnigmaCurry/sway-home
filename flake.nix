@@ -32,7 +32,13 @@
     nixos-vm-template = { url = "github:EnigmaCurry/nixos-vm-template"; flake = false; };
     git-prompt = { url = "https://raw.githubusercontent.com/git/git/v2.56.0/contrib/completion/git-prompt.sh"; flake = false; };
     blog-rymcg-tech = { url = "github:EnigmaCurry/blog.rymcg.tech"; flake = false; };
-    script-wizard.url = "github:EnigmaCurry/script-wizard";
+    # Build it with this flake's unstable nixpkgs rather than the one in
+    # script-wizard's own flake.lock, which `nix flake update` here never
+    # refreshes (and which was a second nixpkgs to download and evaluate).
+    script-wizard = {
+      url = "github:EnigmaCurry/script-wizard";
+      inputs.nixpkgs.follows = "nixpkgs_unstable";
+    };
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
       inputs.nixpkgs.follows = "nixpkgs";
