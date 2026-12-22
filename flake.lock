@@ -39,11 +39,11 @@
     "emacs_enigmacurry": {
       "flake": false,
       "locked": {
-        "lastModified": 1794167137,
-        "narHash": "sha256-OAKedQWcFCETRMWX9Khj2oQdd3JIMhX6T+eAHwWl8bk=",
+        "lastModified": 1797917733,
+        "narHash": "sha256-tY0QQGMftSQTyLr4QG/NwTTS0P/iYhI8cCpbPoFX7Dk=",
         "owner": "EnigmaCurry",
         "repo": "emacs",
-        "rev": "86e33c0bd96c464d482dab238a713642c91b2b47",
+        "rev": "d9c885e2571998c6e5743c177b8193ab1fdcebf4",
         "type": "github"
       },
       "original": {
@@ -60,11 +60,11 @@
       },
       "locked": {
         "dir": "pkgs/firefox-addons",
-        "lastModified": 1797825775,
-        "narHash": "sha256-jyWxfKEy76DB6YelLoBD+hHZllVOgApF6eOqzj9HMVQ=",
+        "lastModified": 1797912191,
+        "narHash": "sha256-fQ305eq+I0weFl89NoV/tWJy0DKZQMnoheQbXyGnSr4=",
         "owner": "rycee",
         "repo": "nur-expressions",
-        "rev": "4399af791cdd56a245a302d60b1f5b01ebba9876",
+        "rev": "7e3dc5542c76a778703fe7b71a7cd0016be40eaa",
         "type": "gitlab"
       },
       "original": {
