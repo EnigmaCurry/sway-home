@@ -1,5 +1,6 @@
 #!/bin/bash
 SRC_DIR="$(realpath $(dirname -- "${BASH_SOURCE[0]}"))"
+cd "${SRC_DIR}" || exit 1  # link() takes paths relative to this repo
 
 link_dir() {
     SRC=$1; DEST=$2;
@@ -19,7 +20,10 @@ link_dir() {
 }
 
 link() {
-    SRC=$(realpath ${1}); DEST=$(realpath ${2});
+    ## Compare the link itself, not what it resolves to, so that a second
+    ## run is a no-op rather than an "are the same file" error from ln.
+    SRC=$(realpath "${1}"); DEST=$2;
+    [[ "$(readlink "${DEST}")" == "${SRC}" ]] && return
     (
         set -x
         ln -sf "${SRC}" "${DEST}"
