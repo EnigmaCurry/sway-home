@@ -38,7 +38,15 @@
     script-wizard = {
       url = "github:EnigmaCurry/script-wizard";
       inputs.nixpkgs.follows = "nixpkgs_unstable";
+      inputs.flake-utils.follows = "flake-utils";
     };
+    # Only for script-wizard's flake, so `nix flake update` here keeps them
+    # current instead of leaving them at whatever script-wizard's lock has.
+    flake-utils = {
+      url = "github:numtide/flake-utils";
+      inputs.systems.follows = "systems";
+    };
+    systems.url = "github:nix-systems/default";
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
       inputs.nixpkgs.follows = "nixpkgs";
