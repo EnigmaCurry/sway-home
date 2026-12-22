@@ -25,9 +25,12 @@ alias ssh-new='ssh -o ControlMaster=no -o ControlPath=none'
 alias ssh-exit='ssh -O exit'
 # 'admin' runs just in ~/nixos (this host's NixOS config repo, created by
 # 'setup host'), with full recipe + arg tab completion. Only on installed
-# NixOS systems where that repo exists.
+# NixOS systems where that repo exists. On Omarchy the per-machine repo is
+# ~/omarchy (see OMARCHY.md).
 if [ -f "$HOME/nixos/Justfile" ]; then
   _justfile_alias admin "$HOME/nixos/Justfile"
+elif [ -f "$HOME/omarchy/Justfile" ]; then
+  _justfile_alias admin "$HOME/omarchy/Justfile"
 fi
 # nixos-vm-template: per-backend aliases + data-driven tab completion. The
 # completion script ships in the repo (symlinked to ~/nixos-vm-template by

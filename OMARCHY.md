@@ -68,6 +68,7 @@ own file is linked:
 | `hyprland.lua` | Omarchy's entry point; `setup.sh` appends `require("hypr.sway-home")` to it (original kept as `hyprland.lua.pre-sway-home`) |
 | `bindings.lua`, `input.lua`, `looknfeel.lua`, `monitors.lua`, `autostart.lua` | Omarchy's user files; keep them stock so migrations apply cleanly |
 | `sway-home.lua` | sway-home's: symlink to `omarchy/hypr/sway-home.lua`, loaded last |
+| `host.lua` | Optional, this machine only: loaded at the end of `sway-home.lua` if it exists |
 
 Put all new personal Hyprland config — bindings, look and feel,
 monitors, autostart — in `omarchy/hypr/sway-home.lua`, or a new
@@ -102,6 +103,33 @@ the call then resolves to the wrapper, which dpms-blanks the outputs,
 and Hyprland wakes them on input. It honors `omarchy toggle screensaver`;
 `rm ~/bin/omarchy-launch-screensaver` gets the animation back until the
 next `setup.sh` run.
+
+## Per-machine config
+
+This repo is shared, so anything specific to one machine goes in a
+separate repo at `~/omarchy`, the counterpart of `~/nixos` on NixOS. A
+small idempotent `apply.sh` there does the job of `nixos-rebuild switch`:
+
+ * extra packages, flatpaks and services, as plain lists;
+ * files to link into `~`: `~/.bashrc.local`, and
+   `~/.config/hypr/host.lua` for Hyprland config;
+ * files to copy into `/etc`, such as hardware workarounds;
+ * copies of files Omarchy rewrites itself, such as
+   `~/.config/omarchy/shell.json` (bar, dock, idle). Copy these rather
+   than linking them.
+
+If that repo has a `Justfile`, the `admin` alias runs it, as on NixOS:
+
+| Command | NixOS | Omarchy |
+|---------|-------|---------|
+| `admin switch` | `nixos-rebuild switch` | `setup.sh`, then `~/omarchy/apply.sh` |
+| `admin update` | `nix flake update` | `git pull --ff-only` in sway-home, blog.rymcg.tech and emacs |
+| `admin upgrade` | update, then switch | update, switch, then `omarchy update` |
+| `admin git ...` | git in `~/nixos` | git in `~/omarchy` |
+
+`omarchy update` runs last because it can end in a reboot. It takes a
+snapshot first where snapper is set up; `omarchy snapshot restore` is the
+rollback.
 
 ## Shell
 

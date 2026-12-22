@@ -101,3 +101,11 @@ end
 if o.cmd_present("emacs") then
   o.launch_on_start("emacs")
 end
+
+--------------------------------------------------------------------------
+-- Per-machine config (kept outside this repo; see OMARCHY.md)
+--------------------------------------------------------------------------
+
+if o.cmd_present(home .. "/.config/hypr/host.lua") then
+  require("hypr.host")
+end
