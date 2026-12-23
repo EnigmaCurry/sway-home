@@ -61,10 +61,11 @@ in
     soundfont-fluid
     soundfont-generaluser-gs
     soundfont-ydp-grand
-    x42-gmsynth
     midiPlay
     midiReset
-  ];
+  ]
+  # Marked broken on some platforms (aarch64-linux).
+  ++ lib.optional (!(x42-gmsynth.meta.broken or false)) x42-gmsynth;
 
   # Create ~/soundfonts with symlinks to nix store soundfonts
   home.file = {
