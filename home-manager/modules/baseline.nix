@@ -68,6 +68,17 @@
     '';
   };
 
+  options.my.home.rigpop.url = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    example = "http://127.0.0.1:7050/";
+    description = ''
+      Address of the rig page of ic705-harness. Setting it installs rigpop,
+      which shows that page as a dropdown behind a radio icon in waybar
+      (sway desktop only; without it there is no icon).
+    '';
+  };
+
   options.my.home.darkMode.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;

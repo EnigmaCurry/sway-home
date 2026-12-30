@@ -14,6 +14,7 @@
     ],
 
     "modules-right": [
+        "custom/rigpop",
         "idle_inhibitor",
         "memory",
         "cpu",
@@ -150,6 +151,17 @@
         "on-click-middle": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
         "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +2%",
         "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -2%",
+    },
+
+    // rigpop: the rig page of ic705-harness as a dropdown
+    // (home-manager/pkgs/rigpop). No icon where it is not installed.
+    "custom/rigpop": {
+        "exec-if": "command -v rigpop",
+        "exec": "echo rig",
+        "interval": "once",
+        "format": "󰐻",
+        "tooltip-format": "Radio",
+        "on-click": "rigpop",
     },
 
     "custom/weather": {

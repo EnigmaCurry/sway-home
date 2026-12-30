@@ -15,6 +15,10 @@ exec which nm-applet >/dev/null 2>&1 && nm-applet --indicator
 # upgrade restarts it onto the new build; otherwise launch it directly.
 exec sh -c 'if systemctl --user cat volpop.service >/dev/null 2>&1; then systemctl --user import-environment WAYLAND_DISPLAY SWAYSOCK; systemctl --user start volpop.service; elif command -v volpop >/dev/null 2>&1; then volpop --daemon; fi'
 
+# Rig page dropdown for waybar (only where my.home.rigpop.url is set).
+# Started hidden, so that the page is loaded before it is first opened.
+exec sh -c 'if systemctl --user cat rigpop.service >/dev/null 2>&1; then systemctl --user import-environment WAYLAND_DISPLAY SWAYSOCK; systemctl --user start rigpop.service; fi'
+
 # Bluetooth Applet
 exec which blueman-applet >/dev/null 2>&1 && blueman-applet
 

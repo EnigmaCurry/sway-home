@@ -197,6 +197,26 @@ EOF
        };
      };
    })
+   (lib.mkIf (config.my.home.sway.enable && config.my.home.rigpop.url != null) (
+     let
+       rigpop = pkgs.callPackage ../pkgs/rigpop {
+         url = config.my.home.rigpop.url;
+         dev = !(inputs.sway-home ? rev);
+       };
+     in {
+       home.packages = [ rigpop ];
+
+       # A user service started by the sway autostart config, as volpop's is.
+       systemd.user.services.rigpop = {
+         Unit.Description = "rigpop rig page dropdown daemon";
+         Service = {
+           ExecStart = "${rigpop}/bin/rigpop --daemon";
+           ExecCondition = "${pkgs.runtimeShell} -c 'test -S \"$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY\"'";
+           Restart = "on-failure";
+           RestartSec = 2;
+         };
+       };
+     }))
    (lib.mkIf (config.my.home.sway.enable && config.my.home.darkMode.enable) {
      # Dark mode preference for GTK4/libadwaita apps, including sandboxed
      # Flatpaks (Bazaar, etc.) that can only see the host theme via
